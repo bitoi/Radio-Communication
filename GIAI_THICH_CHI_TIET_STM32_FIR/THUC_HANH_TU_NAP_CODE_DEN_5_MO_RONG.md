@@ -1,23 +1,24 @@
-# Thực hành STM32 FIR từ nạp code đến hoàn tất 5 bài mở rộng
+# Thực hành STM32 FIR · Hoàn thành phiên bản cũ trước, mở rộng sau
+
+**Lần đầu chỉ làm [Phần I](#goc).** Bạn sẽ nạp chương trình UART chuẩn, chạy hai script MATLAB gốc, kiểm tra 8.000 mẫu, lưu kết quả rồi tháo bo. Đến cuối B5 là hoàn thành toàn bộ bài cũ. Khi muốn phát triển tiếp, mở [Phần II](#moi) trong một buổi riêng.
 
 **Thiết bị** · Black Pill STM32F411CEU6, ESP32 DevKit dùng IC CP2102, cáp Micro-USB có dây dữ liệu, 5 dây nối, máy Windows có MATLAB R2025a và Signal Processing Toolbox. Dùng ADC mô phỏng 12-bit, không cần lắp mạch analog. Tất cả lệnh bên dưới dành cho dự án tại `E:\Project\Thông tin vô tuyến`.
 
-## Lộ trình tại bàn thực hành
-
-| Thứ tự | Việc làm | Firmware trên bo | Dấu hiệu hoàn thành |
-|---|---|---|---|
-| [A](#a) | Nối dây, xác định COM, nạp code chuẩn | TTVT_UART.bin | Verify thành công, PC13 nháy hai lần khi reset |
-| [B](#b) | Thiết kế MATLAB và đối chiếu chip | Chuẩn | 8.000 mẫu, RMSE < 10⁻⁴ |
-| [1](#mr1) | So sánh cửa sổ, bậc và FIR/IIR | Không dùng bo | 7 dòng, 3 hình |
-| [2](#mr2) | Monte Carlo ngẫu nhiên | Chuẩn khi đối chiếu | 300 lượt mô phỏng, 15 lượt HIL đề xuất |
-| [3](#mr3) | Quét dịch tần Doppler | Chuẩn khi đối chiếu | 11 mốc, kiểm tra SNR và tổn hao |
-| [4](#mr4) | Đo chu kỳ CPU, so FPU hard và soft | Hard → soft → **nạp lại chuẩn** | 125 khối mỗi bản, kiểm tra lại bài gốc |
-| [5](#mr5) | Đếm lỗi bit BPSK | Chuẩn khi đối chiếu | 7 mức Eb/N0, mỗi mức chấm 992 bit |
-| [C](#c) | Lưu kết quả, đóng COM và tháo bo | Giữ bản chuẩn | Có bộ kết quả riêng cho lần thực hành |
-
-Số 1–5 theo bảng ưu tiên trong [ghi chú mở rộng](Ghi_chu_mo_rong_FIR_va_Monte_Carlo.md). Trong [file đề xuất trước](../DE_XUAT_CAI_THIEN_VA_MO_RONG.md), so sánh thiết kế ở Mục 2, DWT ở Mục 3, Doppler ở Mục 4 và BPSK ở Mục 5. Monte Carlo được bổ sung từ ghi chú. Hướng dẫn này kết thúc sau BPSK và lưu kết quả.
-
 **Cách đọc.** Dán các khối `powershell` vào Windows PowerShell và các khối `matlab` vào MATLAB Command Window. Chạy từng khối theo thứ tự, không dán tất cả một lần. Nếu lệnh `assert` báo lỗi, kiểm tra ngay bước vừa chạy. Các số minh họa là mốc đối chiếu, khi viết báo cáo dùng số đo mới của chính lượt chạy.
+
+<a id="goc"></a>
+
+## PHẦN I · Thực hành trọn vẹn phiên bản cũ
+
+Phiên bản cũ ở đây là bộ FIR Hamming 51 tap đã chạy thành công trên Black Pill với CP2102. Tên script còn chữ USB vì PC kết nối USB tới CP2102. Phía STM32 nhận và trả dữ liệu bằng USART1.
+
+| Bước | Việc làm | Dấu hiệu hoàn thành |
+|---|---|---|
+| [A1–A3](#a) | Kiểm tra tệp, nối 5 dây, xác định COM | PC nhận đúng CP2102 |
+| A4–A5 | Nạp BIN chuẩn, chuyển sang chế độ chạy | Verify thành công, PC13 nháy hai lần |
+| [B1–B2](#b) | Chạy mô phỏng MATLAB gốc | Có 5 hình, hệ số FIR và MAT |
+| B3 | Gửi mẫu xuống STM32 và đọc kết quả | 8.000 mẫu, không lỗi khung và RMSE dưới 10⁻⁴ |
+| [B4–B5](#luugoc) | Đọc hình, lưu riêng kết quả, đóng COM và tháo bo | Có bản ghi hoàn chỉnh để nộp hoặc so sánh về sau |
 
 <a id="a"></a>
 
@@ -27,13 +28,12 @@ Số 1–5 theo bảng ưu tiên trong [ghi chú mở rộng](Ghi_chu_mo_rong_FI
 
 | Tệp | Dùng lúc nào? |
 |---|---|
-| [TTVT_UART.bin](../KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/TTVT_UART.bin) | File máy đã biên dịch. Dùng để nạp ban đầu và khôi phục sau đo DWT |
-| [main_uart.c](../KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) | Đọc thuật toán và tạo bản đo ở bài 4 |
+| [TTVT_UART.bin](../KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/TTVT_UART.bin) | File máy đã biên dịch. Nạp trực tiếp vào Flash của STM32 |
+| [main_uart.c](../KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) | Mã nguồn để đọc hiểu, không cần sửa hay biên dịch lại khi dùng BIN có sẵn |
 | [Thongtinvotuyen.m](../TTVT/Matlab/Thongtinvotuyen.m) | Tạo hệ số, tín hiệu và đáp án MATLAB |
 | [run_stm32_fir_usb.m](../TTVT/Matlab/run_stm32_fir_usb.m) | Gửi bộ mẫu gốc qua cổng COM và lưu CSV |
-| [fir_extension_run.m](../TTVT/Matlab/fir_extension_run.m) | Hàm truyền nhận cho các bài mở rộng, không bấm Run riêng |
 
-Nếu bo đã có đúng firmware chuẩn và bạn chỉ muốn chạy lại, làm A2, A3 rồi chuyển sang B. Nếu dùng bo mới hoặc không chắc đang chạy phiên bản nào, thực hiện đủ A4–A5 sau khi xác nhận có thể ghi đè Flash. Bài gốc dùng BIN sẵn nên không cần mở CubeIDE để biên dịch lại.
+Nếu bo đã có đúng firmware chuẩn và bạn chỉ muốn chạy lại, làm A2, A3 rồi chuyển thẳng sang A5 và B. Nếu dùng bo mới hoặc không chắc đang chạy phiên bản nào, thực hiện đủ A4–A5 sau khi xác nhận có thể ghi đè Flash. Bài gốc dùng BIN sẵn nên không cần mở CubeIDE để biên dịch lại.
 
 ### A2. Nối 5 dây khi hai bo đã ngắt nguồn
 
@@ -103,14 +103,12 @@ cd('E:\Project\Thông tin vô tuyến\TTVT\Matlab')
 pwd
 ver
 which fir1
-which grpdelay
 which Thongtinvotuyen
 which run_stm32_fir_usb
-which fir_extension_run
 serialportlist("available")
 ```
 
-Nếu thiếu `fir1` hoặc `grpdelay`, kiểm tra Signal Processing Toolbox. Ba file dự án phải trỏ tới đúng thư mục hiện tại. Nếu có nhiều bản trùng tên, dùng `which fir_extension_run -all`. Giữ MATLAB ở thư mục này xuyên suốt. PowerShell sẽ dùng thư mục khác khi build.
+Nếu thiếu `fir1`, kiểm tra Signal Processing Toolbox. Hai lệnh `which` cho script phải trỏ tới đúng thư mục `TTVT/Matlab`. Nếu có nhiều bản trùng tên, dùng `which Thongtinvotuyen -all` để kiểm tra.
 
 Các script ghi vào `simulation_output`, có thể thay file cùng tên. Tạo bản lưu trước lần thực hành nếu cần giữ kết quả vừa có. Bản lưu nằm ngoài thư mục được sao chép.
 
@@ -142,7 +140,7 @@ assert(abs(S.voltsPerSignalUnit-0.777941577874)<1e-10)
 disp(readtable("simulation_output/simulation_metrics.csv"))
 ```
 
-Mốc gốc là trễ 25 mẫu, gợn 0,314 dB, suy hao tại 2.000 Hz khoảng 60,95 dB và SNR từ 4,54 lên 20,54 dB. Nếu khác nhiều, kiểm tra `rng(7,"twister")` và tham số gốc. Việc MATLAB tạo lại header không tự thay đổi firmware đã nạp. Trong hướng dẫn này giữ nguyên bộ hệ số của bo. Bài 1 chỉ so sánh các bộ lọc khác trên PC.
+Mốc gốc là trễ 25 mẫu, gợn 0,314 dB, suy hao tại 2.000 Hz khoảng 60,95 dB và SNR từ 4,54 lên 20,54 dB. Nếu khác nhiều, kiểm tra `rng(7,"twister")` và tham số gốc. Việc MATLAB tạo lại header không tự thay đổi firmware đã nạp. Trong hướng dẫn này giữ nguyên bộ hệ số của bo.
 
 ### B3. Gửi dữ liệu xuống bo thật
 
@@ -164,20 +162,146 @@ assert(all(isfinite(e)) && rmse0<1e-4)
 disp(T0([1 65 101],:))
 ```
 
-Mục tiêu là đủ 8.000/8.000 mẫu, không có lỗi header/sequence/count và RMSE dưới 0,0001. [Bản ghi tham chiếu](../KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv) đạt khoảng 0,0000288029. Ba mẫu n = 0, 64, 100 có đầu ra tương ứng 0,0001, 0,4971 và 0,2834. So sánh hai đầu ra cùng chỉ số. Chỉ bù trễ 25 mẫu khi đối chiếu với tín hiệu sạch hoặc chấm bit.
+Mục tiêu là đủ 8.000/8.000 mẫu, không có lỗi header/sequence/count và RMSE dưới 0,0001. [Bản ghi tham chiếu](../KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv) đạt khoảng 0,0000288029. Ba mẫu n = 0, 64, 100 có đầu ra tương ứng 0,0001, 0,4971 và 0,2834. So sánh hai đầu ra cùng chỉ số. Chỉ bù trễ 25 mẫu khi đối chiếu với tín hiệu sạch.
 
-### B4. Chuẩn bị dùng các hàm mở rộng
+<a id="luugoc"></a>
 
-Script gốc đã xóa các biến trước đó. Đặt lại cổng **với dấu nháy** khi viết lệnh MATLAB. Khi mở lại MATLAB giữa chừng, chạy lại phần `cd` ở B1 và khối này.
+### B4. Đọc sáu hình và lưu riêng kết quả phiên bản cũ
+
+1. Mở các hình theo thứ tự bên dưới. Ghi lại số liệu từ lần chạy của bạn. Nếu hình 06 không phải đồ thị so sánh, chọn đúng cửa sổ MATLAB có tiêu đề `Doi chieu FIR: MATLAB va STM32` rồi chạy lại dòng `exportgraphics` ở B3.
+2. Đối chiếu tín hiệu sạch với tín hiệu sau lọc đã bù trễ ở hình 01. Ở hình 06, so hai đầu ra FIR cùng chỉ số. Zoom vào đoạn đầu để thấy thời gian khởi động. Xem thêm [giải thích từng hình](02_Ban_chat_FIR.md) và [truy vết từng mẫu](05_Truy_vet_mau_thuc_nghiem.md).
+
+| Hình | Câu hỏi cần trả lời khi trình bày |
+|---|---|
+| 01 · Miền thời gian | Sau khi bù 25 mẫu, dạng sóng có bám sát tín hiệu sạch hơn không? |
+| 02 · Đáp ứng tần số | Bộ lọc giữ 250 và 600 Hz, giảm 2.000 Hz bao nhiêu? |
+| 03 · Phổ | Đỉnh nhiễu 2.000 Hz trong bản ghi thay đổi thế nào? |
+| 04 · Hệ số | Có 51 hệ số đối xứng quanh k = 25 không? |
+| 05 · SNR | SNR trước và sau lọc là bao nhiêu? |
+| 06 · Thực nghiệm | Đường STM32 có trùng sát đường MATLAB và RMSE có đạt không? |
+
+3. Chạy khối dưới tại `TTVT/Matlab` sau khi B3 hoàn tất. MATLAB tạo thư mục `practice_runs/goc_yyyyMMdd_HHmmss`. Trong đó, thư mục `simulation_output` chỉ chứa **11 tệp kết quả gốc** gồm 6 PNG, 3 CSV, 1 MAT và 1 header. Hai script và thông tin lần chạy được lưu ở cấp trên. Nếu máy đã có các kết quả thí nghiệm khác từ trước, chúng không được sao chép vào bản gốc này.
+
+```matlab
+src = fullfile(pwd,"simulation_output");
+base = fullfile(pwd,"practice_runs","goc_"+string(datetime("now","Format","yyyyMMdd_HHmmss")));
+assert(~isfolder(base))
+target = fullfile(base,"simulation_output");
+mkdir(target)
+names = ["01_tin_hieu_thoi_gian.png","02_dap_ung_tan_so.png", ...
+    "03_pho_tin_hieu.png","04_he_so_FIR.png","05_so_sanh_SNR.png", ...
+    "06_doi_chieu_MATLAB_STM32.png","fir_coefficients.csv", ...
+    "simulation_metrics.csv","stm32_usb_results.csv", ...
+    "simulation_results.mat","fir_coefficients.h"];
+assert(all(isfile(fullfile(src,names))))
+for file = names
+    [ok,msg] = copyfile(fullfile(src,file),fullfile(target,file));
+    assert(ok,"%s",msg)
+end
+assert(all(isfile(fullfile(target,names))))
+copyfile("Thongtinvotuyen.m",base)
+copyfile("run_stm32_fir_usb.m",base)
+save(fullfile(base,"kiem_tra_goc.mat"),"rmse0","peak0","idx0","portName")
+disp(base)
+```
+
+4. Mở đường dẫn vừa in trong File Explorer. Ghi lại tên thư mục `goc_...`. Nếu muốn nộp riêng phiên bản cũ, dùng chính bản lưu này. Vị trí lỗi lớn nhất lưu trong `idx0` theo chỉ số MATLAB, trừ 1 để ra số mẫu n.
+
+### B5. Kiểm tra lần cuối và kết thúc buổi thực hành cũ
+
+- [ ] Bo chạy `TTVT_UART.bin`, MATLAB nhận 125/125 gói, không báo sai header, sequence hoặc count.
+- [ ] Đã xác nhận 8.000 dòng với Sample từ 0 đến 7.999, RMSE dưới 0,0001.
+- [ ] Đã lưu 11 tệp kết quả, hai script gốc và `kiem_tra_goc.mat` vào đúng thư mục có ngày giờ.
+- [ ] Đã chạy `clear cleanupSerial serial` trong MATLAB, đóng phần mềm giữ COM và rút Micro-USB khỏi DevKit trước khi tháo dây. Firmware vẫn nằm trong Flash.
+
+> **Dừng tại đây nếu bạn đang thực hành phiên bản cũ.** Bài gốc đã hoàn thành. Không cần chạy bất kỳ lệnh nào ở Phần II để có kết quả của phiên bản này.
+
+---
+
+<a id="moi"></a>
+
+## PHẦN II · Bổ sung và thực hành 5 hướng mở rộng sau khi đã có kết quả gốc
+
+### M0.1. Phân biệt những gì giữ lại và những gì bổ sung
+
+| Thứ tự | Việc làm | Firmware trên bo | Dấu hiệu hoàn thành |
+|---|---|---|---|
+| [1](#mr1) | So sánh cửa sổ, bậc và FIR/IIR | Không dùng bo | 7 dòng, 3 hình |
+| [2](#mr2) | Monte Carlo ngẫu nhiên | Chuẩn khi đối chiếu | 300 lượt mô phỏng, 15 lượt HIL đề xuất |
+| [3](#mr3) | Quét dịch tần Doppler | Chuẩn khi đối chiếu | 11 mốc, kiểm tra SNR và tổn hao |
+| [4](#mr4) | Đo chu kỳ CPU, so FPU hard và soft | Hard → soft → **nạp lại chuẩn** | 125 khối mỗi bản, kiểm tra lại bài gốc |
+| [5](#mr5) | Đếm lỗi bit BPSK | Chuẩn khi đối chiếu | 7 mức Eb/N0, mỗi mức chấm 992 bit |
+| [C](#c) | Lưu kết quả, đóng COM và tháo bo | Giữ bản chuẩn | Có bộ kết quả riêng cho lần thực hành |
+
+Số 1–5 theo bảng ưu tiên trong [ghi chú mở rộng](Ghi_chu_mo_rong_FIR_va_Monte_Carlo.md). Trong [file đề xuất trước](../DE_XUAT_CAI_THIEN_VA_MO_RONG.md), so sánh thiết kế ở Mục 2, DWT ở Mục 3, Doppler ở Mục 4 và BPSK ở Mục 5. Monte Carlo được bổ sung từ ghi chú. Hướng dẫn này kết thúc sau BPSK và lưu kết quả.
+
+**Giữ lại** firmware UART chuẩn cho các lượt HIL của bài 2, 3 và 5, cùng bộ hệ số, thang ADC và bản ghi MATLAB ở B4. **Bổ sung** bốn hàm có sẵn trong dự án vào thư mục thực hành mới. Bài 2 có mã để tự tạo script. Riêng bài 4 biên dịch hai bản đo tạm rồi nạp lại firmware chuẩn.
+
+| Tệp bổ sung | Vai trò |
+|---|---|
+| [compare_filters.m](../TTVT/Matlab/compare_filters.m) | So sánh các thiết kế trên PC |
+| [fir_extension_run.m](../TTVT/Matlab/fir_extension_run.m) | Hàm dùng chung để xử lý dữ liệu và truyền nhận, không bấm Run riêng |
+| [test_doppler_impact.m](../TTVT/Matlab/test_doppler_impact.m) | Tạo và kiểm tra 11 mức dịch tần |
+| [test_bpsk_ber_stm32.m](../TTVT/Matlab/test_bpsk_ber_stm32.m) | Thử BPSK và đếm lỗi bit |
+
+### M0.2. Mở buổi mới và tạo bản làm việc riêng
+
+1. Mở MATLAB. Chạy khối dưới **một lần khi bắt đầu đợt mở rộng**. Trong hộp chọn thư mục, chọn đúng thư mục `goc_...` đã ghi ở B4, không chọn thư mục con `simulation_output`.
+2. Lệnh kiểm tra lại kết quả gốc trước khi tạo `practice_runs/mo_rong_...`. Thư mục gốc được giữ nguyên. Mọi tệp mới của các bài 1–5 sẽ nằm trong bản làm việc mới.
+
+```matlab
+project = "E:\Project\Thông tin vô tuyến\TTVT\Matlab";
+cd(project)
+chosen = uigetdir(fullfile(project,"practice_runs"),'Chon thu muc goc_... da luu tai B4');
+assert(~isequal(chosen,0),"Chua chon ban goc")
+base = string(chosen);
+src = fullfile(base,"simulation_output");
+assert(isfile(fullfile(base,"kiem_tra_goc.mat")))
+T0 = readtable(fullfile(src,"stm32_usb_results.csv"));
+assert(isequal(T0.Sample,(0:7999)'))
+assert(sqrt(mean((T0.STM32_Output-T0.MATLAB_Output).^2))<1e-4)
+S = load(fullfile(src,"simulation_results.mat"));
+assert(S.fs==8000 && S.fc==1000 && numel(S.b)==51)
+assert(abs(S.voltsPerSignalUnit-0.777941577874)<1e-10)
+assert(isequal(double(S.adcCode(:)),double(T0.ADC_Code)))
+assert(max(abs(S.y(:)-T0.MATLAB_Output))<1e-10)
+work = fullfile(project,"practice_runs","mo_rong_"+string(datetime("now","Format","yyyyMMdd_HHmmss")));
+assert(~isfolder(work))
+mkdir(work)
+[ok,msg] = copyfile(src,fullfile(work,"simulation_output"));
+assert(ok,"%s",msg)
+for file = ["compare_filters.m","fir_extension_run.m","test_doppler_impact.m","test_bpsk_ber_stm32.m"]
+    [ok,msg] = copyfile(fullfile(project,file),fullfile(work,file));
+    assert(ok,"%s",msg)
+end
+save(fullfile(work,"nguon_du_lieu.mat"),"base")
+cd(work)
+pwd
+which grpdelay
+which compare_filters
+which fir_extension_run
+which test_doppler_impact
+which test_bpsk_ber_stm32
+```
+
+3. Ghi lại đường dẫn `mo_rong_...` do `pwd` in ra. Bốn hàm phải trỏ vào đây. Khi tiếp tục vào hôm khác, dùng **Current Folder** để mở lại đúng thư mục này rồi chạy `pwd` kiểm tra. Không tạo lại thư mục mới ở giữa các bài. Tất cả đường dẫn MATLAB tương đối bên dưới được tính từ thư mục này. Các liên kết tới code và hình trong tài liệu dẫn tới bản mẫu ở dự án chính.
+4. Khi tạo script Monte Carlo, lưu trong thư mục `mo_rong_...` cùng bốn hàm. Thư mục `simulation_output/extensions` sẽ xuất hiện sau khi chạy bài đầu tiên. Khi cần mở kết quả **của lần chạy mới**, dùng `winopen(fullfile(pwd,"simulation_output","extensions"))`.
+
+### M0.3. Kiểm tra lại bo trước lượt HIL đầu tiên
+
+Có thể làm bài 1 và các bước mô phỏng khi chưa cắm bo. Khi muốn chạy HIL, nối dây theo A2, kiểm tra lại COM theo A3 rồi thực hiện A5. Nếu Flash vẫn giữ chương trình chuẩn ở B5, không cần nạp lại. Nếu bo đã chạy firmware khác, làm A4 và A5. PowerShell vẫn dùng đường dẫn gốc ở A3, còn MATLAB ở `mo_rong_...`.
 
 ```matlab
 port = "COM4";   % thay bang cong thuc te
 S = load("simulation_output/simulation_results.mat");
 disp(serialportlist("available"))
 assert(any(serialportlist("available")==port))
+[ref,z] = fir_extension_run(S.adcCode,S.b,port);
+assert(numel(z)==8000 && all(isfinite(z)))
+assert(sqrt(mean((z-ref).^2))<1e-4)
 ```
 
-Các hàm mở rộng tự đóng cổng khi hàm kết thúc. Không truyền tên cổng khi chỉ mô phỏng. NaN ở cột STM32 trong bảng mô phỏng nghĩa là chưa đo.
+Các hàm mở rộng tự đóng cổng khi hàm kết thúc. Không truyền tên cổng khi chỉ mô phỏng. NaN ở cột STM32 trong bảng mô phỏng nghĩa là chưa đo. Nếu chưa đạt ở đây, kiểm tra firmware và COM trước khi quét nhiều lượt.
 
 <a id="mr1"></a>
 
@@ -195,7 +319,7 @@ disp(T([5 3 6],["Design","FIR_MACs","FIR_delay_ms","StopMin_dB"]))
 disp(T([3 7],["Design","Delay250_samples","Delay600_samples"]))
 ```
 
-2. Mở [thư mục compare](../TTVT/Matlab/simulation_output/extensions/compare). Đọc `filter_comparison_metrics.csv` và ba hình theo bảng sau.
+2. Mở `simulation_output/extensions/compare` trong thư mục làm việc mới. Đọc `filter_comparison_metrics.csv` và ba hình theo bảng sau.
 
 | Hình | Cần quan sát | Mốc để đối chiếu |
 |---|---|---|
@@ -223,7 +347,7 @@ Mỗi lượt có 1–5 sóng hữu ích, 1–3 tone nhiễu, pha và biên đ�
 
 ### 2.2. Chạy mô phỏng trước
 
-Trong MATLAB chọn **New Script**, dán riêng khối sau, lưu với tên `practice_monte_carlo.m` trong `TTVT/Matlab` rồi nhấn Run. Có thể dán thẳng vào Command Window. Code nằm trong tài liệu này, không cần tải thêm file. N = 100 nghĩa là 100 lượt mỗi nhóm. Nếu muốn chạy thử ngắn hãy đặt N = 5 rồi trả về 100 trước khi lấy số báo cáo.
+Trong MATLAB chọn **New Script**, dán riêng khối sau, lưu với tên `practice_monte_carlo.m` trong `mo_rong_...` rồi nhấn Run. Có thể dán thẳng vào Command Window. Code nằm trong tài liệu này, không cần tải thêm file. N = 100 nghĩa là 100 lượt mỗi nhóm. Nếu muốn chạy thử ngắn hãy đặt N = 5 rồi trả về 100 trước khi lấy số báo cáo.
 
 ```matlab
 S = load("simulation_output/simulation_results.mat");
@@ -290,7 +414,7 @@ exportgraphics(gcf,fullfile(out,"monte_carlo.png"))
 
 ### 2.3. Phát lại 15 lượt trên chip chuẩn
 
-Chạy B4 nếu vừa mở MATLAB. Khối dưới chọn 5 lượt không clipping mỗi nhóm theo thứ tự tăng SNR, từ thấp nhất qua các vị trí gần 25%, 50%, 75% đến cao nhất. Mỗi cột của codes chứa đúng một bản ghi 8.000 mẫu. Không sinh nhiễu mới khi đối chiếu. Kết quả chọn có chủ đích này không đại diện cho tỷ lệ đạt của toàn bộ 300 lượt.
+Chạy M0.3 nếu vừa mở MATLAB. Khối dưới chọn 5 lượt không clipping mỗi nhóm theo thứ tự tăng SNR, từ thấp nhất qua các vị trí gần 25%, 50%, 75% đến cao nhất. Mỗi cột của codes chứa đúng một bản ghi 8.000 mẫu. Không sinh nhiễu mới khi đối chiếu. Kết quả chọn có chủ đích này không đại diện cho tỷ lệ đạt của toàn bộ 300 lượt.
 
 ```matlab
 out = fullfile("simulation_output","extensions","monte_carlo");
@@ -342,8 +466,8 @@ disp(D(ismember(D.Doppler_Hz,[-1000 -800 0 400 500]),:))
 disp(D(D.SNRout_MATLAB_dB<15,["Doppler_Hz","SNRout_MATLAB_dB"]))
 ```
 
-2. Trong [doppler/sim](../TTVT/Matlab/simulation_output/extensions/doppler/sim) mở `doppler_impact_metrics.csv`, hình 07 và 08. Tại 0 Hz, SNR đầu ra khoảng 20,54 dB. Tại −1.000 Hz, nhiễu dịch từ 2.000 xuống 1.000 Hz và SNR còn khoảng 10,56 dB. Ở +500 Hz, sóng 600 Hz lên 1.100 Hz, tổng tổn hao hữu ích khoảng 0,85 dB. Tại −600 Hz, sóng 600 Hz pha đầu 0 trở thành sin(0) ngay trong mô hình. Không quy toàn bộ thay đổi ở mốc đó cho bộ lọc.
-3. Chạy B4 nếu chưa có biến `port`. Chạy có đối số để MATLAB gửi 11 bản ghi xuống bo, mỗi lượt tự bắt đầu từ sequence 0. Không mở cổng bằng ứng dụng khác trong khi chờ.
+2. Trong `simulation_output/extensions/doppler/sim` mở `doppler_impact_metrics.csv`, hình 07 và 08. Tại 0 Hz, SNR đầu ra khoảng 20,54 dB. Tại −1.000 Hz, nhiễu dịch từ 2.000 xuống 1.000 Hz và SNR còn khoảng 10,56 dB. Ở +500 Hz, sóng 600 Hz lên 1.100 Hz, tổng tổn hao hữu ích khoảng 0,85 dB. Tại −600 Hz, sóng 600 Hz pha đầu 0 trở thành sin(0) ngay trong mô hình. Không quy toàn bộ thay đổi ở mốc đó cho bộ lọc.
+3. Chạy M0.3 nếu chưa có biến `port`. Chạy có đối số để MATLAB gửi 11 bản ghi xuống bo, mỗi lượt tự bắt đầu từ sequence 0. Không mở cổng bằng ứng dụng khác trong khi chờ.
 
 ```matlab
 Dhw = test_doppler_impact(port);
@@ -359,13 +483,13 @@ disp(max(Dhw.RMSE_STM32_vs_MATLAB))
 
 ## Mở rộng 4 · Đếm chu kỳ bằng DWT và so hard-float với soft-float
 
-**Trình tự bắt buộc để không lẫn hai giao thức:** tạo bản sao → build hai bản → nạp hard và đo → nạp soft và đo → so sánh → nạp lại chuẩn và kiểm tra. Giữ MATLAB tại `TTVT/Matlab`. PowerShell sẽ tự chuyển sang thư mục build tạm. Chỉ các lệnh có `& $cli` mới nạp chip.
+**Trình tự bắt buộc để không lẫn hai giao thức:** tạo bản sao → build hai bản → nạp hard và đo → nạp soft và đo → so sánh → nạp lại chuẩn và kiểm tra. Giữ MATLAB tại `mo_rong_...`. PowerShell sẽ tự chuyển sang thư mục build tạm. Chỉ các lệnh có `& $cli` mới nạp chip.
 
 **Phạm vi đo.** Bắt đầu sau khi dựng tiêu đề trả lời và kết thúc ngay sau vòng xử lý count mẫu. Số chu kỳ bao gồm giải mã ADC, FIR, nhân 10.000, làm tròn và xếp byte kết quả. Không tính chờ UART, gửi phản hồi, reset lịch sử hay dựng header. Đặt tên phép đo là “xử lý một khối 64 mẫu”. Muốn đo riêng FIR, tách sẵn 64 mã ra mảng đầu vào, chỉ đặt bộ đếm quanh vòng gọi `FIR_ProcessSample` và lưu kết quả vào mảng được dùng để đóng gói sau đó.
 
 #### Bước 1. Tạo bản sao ASCII
 
-Mở **PowerShell tại gốc dự án**, giữ nguyên cửa sổ này cho cả ba khối lệnh. Mỗi lần chạy bước 1 tạo thư mục tạm riêng. Không sửa CubeMX, firmware UART gốc hay các hệ số gốc.
+Mở **PowerShell tại gốc dự án**, giữ nguyên cửa sổ này cho cả ba khối lệnh. Trong MATLAB, gõ `pwd` rồi sao chép đường dẫn tuyệt đối của thư mục `mo_rong_...` để nhập khi PowerShell hỏi. Mỗi lần chạy bước 1 tạo thư mục tạm riêng. Không sửa CubeMX, firmware UART gốc hay các hệ số gốc.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -379,7 +503,9 @@ foreach ($item in 'Core','Drivers','STM32F411CEUX_FLASH.ld') {
     Copy-Item -LiteralPath (Join-Path $base $item) -Destination $work -Recurse
 }
 Copy-Item 'KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c' $work
-Copy-Item 'TTVT/Matlab/simulation_output/fir_coefficients.h' "$work/Core/Inc/fir_coefficients.h" -Force
+$matlabDir = (Read-Host 'Dan duong dan mo_rong_... tu pwd MATLAB, khong kem dau nhay').Trim()
+$header = Join-Path $matlabDir 'simulation_output/fir_coefficients.h'
+Copy-Item -LiteralPath $header -Destination "$work/Core/Inc/fir_coefficients.h" -Force
 $gcc = (Get-ChildItem 'stm32/STM32CubeIDE_2.2.0' -Recurse -Filter arm-none-eabi-gcc.exe |
     Select-Object -First 1).FullName
 $cli = Join-Path $root 'stm32/instalcubeprog/bin/STM32_Programmer_CLI.exe'
@@ -510,7 +636,7 @@ writetable(summaryBench,fullfile(folder,"summary.csv"))
 
 1. Đóng mọi chương trình giữ COM. Trong PowerShell ở thư mục tạm chạy `Set-Location -LiteralPath $root`, rồi chạy lại khối **A3** để xác nhận đường dẫn BIN chuẩn và COM. Bước này dùng lại file gốc, không dùng `bench_soft.bin`.
 2. Vào bootloader và chạy **A4**, sau đó thực hiện **A5**. Phải verify thành công. Nếu dừng buổi thực hành ngay sau bài 4, vẫn nên khôi phục ở bước này.
-3. Trong MATLAB chạy lại **B4**, sau đó chạy khối kiểm tra ngắn bên dưới. Lần này không có đối số thứ tư `true`.
+3. Trong MATLAB, giữ thư mục `mo_rong_...` và cổng `port` của M0.3. Chạy khối kiểm tra bên dưới. Lần này không có đối số thứ tư `true`.
 
 ```matlab
 [y,z] = fir_extension_run(S.adcCode,S.b,port);
@@ -533,8 +659,8 @@ assert(height(B)==7 && all(B.BitsScored==992) && all(B.Clipped==0))
 disp(B(:,["EbN0_dB","ErrRaw","ErrMATLAB","BERraw","BERmatlab"]))
 ```
 
-2. Mở [bpsk/sim](../TTVT/Matlab/simulation_output/extensions/bpsk/sim) xem `bpsk_ber.csv` và `09_bpsk_ber.png`. Mốc MATLAB ở 6 dB là 288 lỗi trước lọc và 8 lỗi sau lọc trên 992 bit. Tại 10 và 12 dB, bản ghi mô phỏng gốc có 0 lỗi quan sát được. Điểm 0 trên hình log được hiển thị tạm tại 0,5/992. Dùng số đếm trong CSV để báo cáo.
-3. Với bo đang chạy bản chuẩn, dùng biến `port` ở B4. Đợi đủ 7 lượt.
+2. Mở `simulation_output/extensions/bpsk/sim` xem `bpsk_ber.csv` và `09_bpsk_ber.png`. Mốc MATLAB ở 6 dB là 288 lỗi trước lọc và 8 lỗi sau lọc trên 992 bit. Tại 10 và 12 dB, bản ghi mô phỏng gốc có 0 lỗi quan sát được. Điểm 0 trên hình log được hiển thị tạm tại 0,5/992. Dùng số đếm trong CSV để báo cáo.
+3. Với bo đang chạy bản chuẩn, dùng biến `port` ở M0.3. Đợi đủ 7 lượt.
 
 ```matlab
 Bhw = test_bpsk_ber_stm32(port);
@@ -564,15 +690,15 @@ disp(inventory(:,["folder","name","date","bytes"]))
 Khi đã xác nhận đúng lượt, tạo một thư mục cuối buổi. Khối sao chép này không thay đổi bản kết quả chuẩn trong `KET_QUA_THUC_NGHIEM_MOI`.
 
 ```matlab
-if ~isfolder("practice_runs"), mkdir("practice_runs"); end
-dest = fullfile("practice_runs","after_"+string(datetime("now","Format","yyyyMMdd_HHmmss")));
+assert(isfile("nguon_du_lieu.mat"),"Mo lai thu muc mo_rong_... o M0.2")
+dest = fullfile(fileparts(pwd),"hoan_tat_"+string(datetime("now","Format","yyyyMMdd_HHmmss")));
 assert(~isfolder(dest))
-[ok,msg] = copyfile("simulation_output",dest);
+[ok,msg] = copyfile(pwd,dest);
 assert(ok,"%s",msg)
 disp(fullfile(pwd,dest))
 ```
 
-Ghi kèm tên COM, ngày, phiên bản MATLAB, clock, firmware từng phần và các bài chưa chạy. Nếu có lưu script Monte Carlo tự tạo, chép cả script vào thư mục cuối buổi để tái lập seed. Không điền NaN thành 0.
+Ghi kèm tên COM, ngày, phiên bản MATLAB, clock, firmware từng phần và các bài chưa chạy. Bản `hoan_tat_...` nằm cạnh `goc_...` và `mo_rong_...`, gồm cả script Monte Carlo nếu bạn đã lưu nó vào thư mục làm việc. Không điền NaN thành 0.
 
 ### C2. Phiếu hoàn thành
 
@@ -599,7 +725,7 @@ Ghi kèm tên COM, ngày, phiên bản MATLAB, clock, firmware từng phần và
 | Gói đầu qua nhưng gói sau sai header | Kiểm tra còn 4 byte DWT chưa đọc → dùng đúng chế độ → reset và chạy từ đầu |
 | RMSE cao ngay từ đầu | Đối chiếu MAT, b, g, số nguyên có dấu, chia 10.000 và khởi tạo từ seq = 0 |
 | Sai lặp lại mỗi 64 mẫu | Kiểm tra lịch sử có bị xóa ở ranh giới gói hay không |
-| Máy báo không có biến port hoặc S | Chạy B1 để về đúng thư mục rồi chạy B4. Hai script gốc xóa workspace |
+| Máy báo không có biến port hoặc S | Mở lại thư mục `mo_rong_...` đã tạo ở M0.2 rồi chạy M0.3 với firmware chuẩn |
 | Thấy NaN ở cột chip | Hàm vừa chạy không có đối số COM hoặc bảng HIL chưa chạy đủ |
-| Chỉ có máy tính, chưa cắm bo | Chạy B1–B2 và các phần mô phỏng của bài 1, 2, 3, 5. Đánh dấu các bước HIL và đo DWT là chưa thực hiện |
+| Chỉ có máy tính, chưa cắm bo | Ở Phần I chỉ có thể làm B1–B2 trên PC. Sau khi đã có bản gốc đạt, có thể làm riêng phần mô phỏng 1, 2, 3, 5 ở Phần II |
 
