@@ -1,6 +1,6 @@
 # Chương 5 · Theo dấu từng mẫu từ MATLAB qua STM32 rồi trở về
 
-[← Chương 4](04_Firmware_va_thoi_gian_thuc.md) · [Chương 1](01_Toan_canh_he_thong.md) · [CSV thực nghiệm](../KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv) · [Hệ số FIR](../TTVT/Matlab/simulation_output/fir_coefficients.csv)
+[← Chương 4](04_Firmware_va_thoi_gian_thuc.md) · [Chương 1](01_Toan_canh_he_thong.md) · [CSV thực nghiệm](../KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv) · [Hệ số FIR](../TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.csv)
 
 Mục tiêu của chương này là giúp bạn mở một dòng bất kỳ trong CSV, tìm được gói chứa nó và giải thích tại sao kết quả lại có giá trị như vậy. Ta dùng năm mẫu, mỗi mẫu trả lời một câu hỏi.
 
@@ -251,7 +251,7 @@ Nửa bước giới hạn sai số của phép làm tròn lý tưởng đối v
 
 ```matlab
 T = readtable(fullfile("KET_QUA_THUC_NGHIEM_MOI","stm32_usb_results.csv"));
-B = readtable(fullfile("TTVT","Matlab","simulation_output","fir_coefficients.csv"));
+B = readtable(fullfile("TTVT","Matlab","simulation_output","ket_qua_goc","fir_coefficients.csv"));
 h = B.Coefficient(:);
 assert(numel(h)==51 && isequal(T.Sample,(0:7999).'));
 ref = filter(h,1,T.Input_xAdc);

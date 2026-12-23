@@ -86,7 +86,8 @@ scriptDir = fileparts(mfilename("fullpath"));
 if isempty(scriptDir)
     scriptDir = pwd;
 end
-outDir = fullfile(scriptDir, "simulation_output");
+resultsDir = fullfile(scriptDir, "simulation_output");
+outDir = fullfile(resultsDir, "ket_qua_goc");
 if ~exist(outDir, "dir")
     mkdir(outDir);
 end
@@ -182,7 +183,7 @@ end
 fprintf(fid, "};\n\n#endif /* FIR_COEFFICIENTS_H */\n");
 fclose(fid);
 
-save(fullfile(outDir, "simulation_results.mat"), ...
+save(fullfile(resultsDir, "simulation_results.mat"), ...
     "fs", "fc", "filterOrder", "numTaps", "t", "desired", "xIdeal", ...
     "adcVref", "adcMidVoltage", "adcMaxCode", "inputPeakVoltage", ...
     "voltsPerSignalUnit", "xAdc", "adcCode", "inputVoltage", "b", "y", "yAligned", ...

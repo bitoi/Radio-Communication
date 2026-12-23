@@ -64,7 +64,7 @@ Trên phổ, hãy hình dung ba đỉnh nổi lên tại 250, 600 và 2.000 Hz t
 
 Cả 250 Hz và 600 Hz đều thấp hơn 1.000 Hz, còn 2.000 Hz cao hơn nhiều. Thông thấp vừa xử lý được tiếng rít, vừa giảm phần nhiễu trắng ở tần số cao. Phần nhiễu trắng nằm cùng dải với tín hiệu hữu ích vẫn đi qua. Vì thế không nên kỳ vọng đầu ra trùng hoàn toàn với `desired`.
 
-**1.000 Hz có phải một đường ranh cắt thẳng đứng?** Bộ lọc thật có vùng chuyển tiếp. Mã MATLAB đánh giá dải thông đến 800 Hz và dải chắn từ 1.200 Hz. Từ [51 hệ số đã xuất](../TTVT/Matlab/simulation_output/fir_coefficients.csv), ta tính được các giá trị sau ở trạng thái ổn định.
+**1.000 Hz có phải một đường ranh cắt thẳng đứng?** Bộ lọc thật có vùng chuyển tiếp. Mã MATLAB đánh giá dải thông đến 800 Hz và dải chắn từ 1.200 Hz. Từ [51 hệ số đã xuất](../TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.csv), ta tính được các giá trị sau ở trạng thái ổn định.
 
 | Tần số | Độ lợi biên độ | Biên độ còn lại so với đầu vào |
 |---:|---:|---:|
@@ -208,7 +208,7 @@ Phân biệt ba đường tín hiệu rất dễ nhầm. `desired` là tín hi�
 
 | Tệp | Nội dung | Được dùng ở đâu? |
 |---|---|---|
-| [fir_coefficients.h](../TTVT/Matlab/simulation_output/fir_coefficients.h) | Hệ số float và hằng số quy đổi ADC | Đưa vào mã C khi biên dịch firmware |
+| [fir_coefficients.h](../TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.h) | Hệ số float và hằng số quy đổi ADC | Đưa vào mã C khi biên dịch firmware |
 | [simulation_results.mat](../TTVT/Matlab/simulation_output/simulation_results.mat) | `adcCode`, `xAdc`, `y`, `t`, `fs` cùng dữ liệu mô phỏng | Script kiểm thử đọc trên máy tính |
 
 MATLAB còn xuất năm hình mô phỏng. Chương 2 hướng dẫn đọc lần lượt từng hình. Khối 1 chạy được khi chưa cắm bo.
@@ -322,7 +322,7 @@ Bảng CSV có 8.000 dòng dữ liệu. `Sample` là chỉ số, `ADC_Code` là 
 
 SNR (*Signal-to-Noise Ratio*) = 10 log₁₀(công suất tín hiệu hữu ích / công suất nhiễu). Với cùng đơn vị, có thể ước lượng công suất bằng trung bình bình phương mẫu. Vì MATLAB biết tín hiệu sạch, nó tách được nhiễu đầu vào bằng `xAdc − desired` rồi lọc riêng từng phần. Mã bỏ qua 51 mẫu đầu khi đánh giá để giảm ảnh hưởng khởi động.
 
-Theo [simulation_metrics.csv](../TTVT/Matlab/simulation_output/simulation_metrics.csv), SNR tăng từ 4,5378 lên 20,5448 dB. Lấy hiệu trước khi làm tròn cho 16,00694 dB, tức khoảng **16,01 dB**. Nếu trừ hai số hiển thị 20,54 và 4,54 thì ra 16,00 dB. Tỷ số công suất hữu ích trên nhiễu tăng khoảng 10^(16,00694/10) ≈ **39,9 lần**.
+Theo [simulation_metrics.csv](../TTVT/Matlab/simulation_output/ket_qua_goc/simulation_metrics.csv), SNR tăng từ 4,5378 lên 20,5448 dB. Lấy hiệu trước khi làm tròn cho 16,00694 dB, tức khoảng **16,01 dB**. Nếu trừ hai số hiển thị 20,54 và 4,54 thì ra 16,00 dB. Tỷ số công suất hữu ích trên nhiễu tăng khoảng 10^(16,00694/10) ≈ **39,9 lần**.
 
 **Câu hỏi B — STM32 có tính khớp với MATLAB không?**
 

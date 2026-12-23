@@ -1,6 +1,6 @@
 # Chương 2 · Vì sao 51 phép nhân và cộng có thể lọc nhiễu?
 
-[Quay lại Chương 1](01_Toan_canh_he_thong.md) · [Cẩm nang gốc](../TONG_HOP_BAN_CHAT_VA_THUC_HANH_STM32_FIR.md) · [Mã MATLAB](../TTVT/Matlab/Thongtinvotuyen.m) · [51 hệ số thật](../TTVT/Matlab/simulation_output/fir_coefficients.csv)
+[Quay lại Chương 1](01_Toan_canh_he_thong.md) · [Cẩm nang gốc](../TONG_HOP_BAN_CHAT_VA_THUC_HANH_STM32_FIR.md) · [Mã MATLAB](../TTVT/Matlab/Thongtinvotuyen.m) · [51 hệ số thật](../TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.csv)
 
 Ở Chương 1, ta thấy STM32 nhận những số như 2128, 2716… Trong đó chẳng có nhãn nào ghi “250 Hz”, “600 Hz” hay “nhiễu”. Nếu chỉ nhìn một con số thì đúng là không thể biết. **Thông tin về tần số nằm trong cách các mẫu thay đổi theo thời gian.** FIR khai thác điều ấy bằng cách kết hợp nhiều mẫu liên tiếp.
 
@@ -267,13 +267,13 @@ Dự án ưu tiên bảo toàn dạng sóng và dễ kiểm tra từng phép nh�
 
 ### Hình 1 · Sau lọc, sóng có giống tín hiệu sạch hơn không?
 
-![Dạng sóng 40 ms đầu](../TTVT/Matlab/simulation_output/01_tin_hieu_thoi_gian.png)
+![Dạng sóng 40 ms đầu](../TTVT/Matlab/simulation_output/ket_qua_goc/01_tin_hieu_thoi_gian.png)
 
 Trục ngang là thời gian theo ms, trục dọc là biên độ. Mã chỉ vẽ 40 ms đầu. Hãy chọn một đỉnh của đường đen nét đứt `desired`, rồi nhìn đường xám `xAdc` và xanh `yAligned` tại cùng thời điểm. Đường xám có dao động nhanh chồng lên. Đường xanh bám gần dạng sạch hơn sau khi đã dịch trái 25 mẫu. Chênh lệch nhỏ còn lại có thể do nhiễu trong dải, độ lợi và quá độ đầu bản ghi.
 
 ### Hình 2 · Bản thân bộ lọc xử lý từng tần số ra sao?
 
-![Độ lợi, độ lợi dB và pha](../TTVT/Matlab/simulation_output/02_dap_ung_tan_so.png)
+![Độ lợi, độ lợi dB và pha](../TTVT/Matlab/simulation_output/ket_qua_goc/02_dap_ung_tan_so.png)
 
 Đọc từ trên xuống. Đường trên cho hệ số nhân biên độ, 1 là giữ nguyên và 0,5 là còn một nửa. Đường giữa cho cùng đại lượng theo dB để nhìn rõ các giá trị rất nhỏ. Đường dưới biểu diễn pha. Hãy nhìn độ dốc đều trong dải thông. Gần các điểm biên độ bằng 0, pha có thể nhảy 180° khi đáp ứng thực đổi dấu.
 
@@ -287,7 +287,7 @@ Trục ngang là thời gian theo ms, trục dọc là biên độ. Mã chỉ v�
 
 ### Hình 3 · Trong bản ghi thật, đỉnh nào đã giảm?
 
-![Phổ tín hiệu trước và sau lọc](../TTVT/Matlab/simulation_output/03_pho_tin_hieu.png)
+![Phổ tín hiệu trước và sau lọc](../TTVT/Matlab/simulation_output/ket_qua_goc/03_pho_tin_hieu.png)
 
 Trục ngang là Hz, trục dọc là biên độ phổ theo dB so với 1 đơn vị. Tìm ba vị trí 250, 600 và 2.000 Hz. Hai đỉnh đầu gần như giữ nguyên, còn tại 2.000 Hz đường xanh thấp hơn rõ rệt. Nền cao tần cũng hạ xuống.
 
@@ -303,15 +303,15 @@ Chênh lệch tính trước khi làm tròn. **Vì sao 59,63 khác 60,95?** Hìn
 
 ### Hình 4 · Con chip dùng những con số nào?
 
-![Đáp ứng xung và hệ số FIR](../TTVT/Matlab/simulation_output/04_he_so_FIR.png)
+![Đáp ứng xung và hệ số FIR](../TTVT/Matlab/simulation_output/ket_qua_goc/04_he_so_FIR.png)
 
 Trục ngang là chỉ số hệ số k từ 0 đến 50, không phải Hz. Hai đồ thị biểu diễn cùng một mảng dưới hai kiểu vẽ. Hãy tìm đỉnh giữa k = 25, nhìn sang hai bên tại 24 và 26 rồi tiếp tục tới 23 và 27. Các cột cao bằng nhau theo từng cặp. Các cột âm là những trọng số hợp lệ.
 
 ### Hình 5 · Hiệu quả toàn bộ bộ lọc
 
-![SNR trước và sau FIR](../TTVT/Matlab/simulation_output/05_so_sanh_SNR.png)
+![SNR trước và sau FIR](../TTVT/Matlab/simulation_output/ket_qua_goc/05_so_sanh_SNR.png)
 
-Cột trước lọc khoảng 4,54 dB, sau lọc khoảng 20,54 dB. Dùng các giá trị chưa làm tròn trong [bảng chỉ số](../TTVT/Matlab/simulation_output/simulation_metrics.csv) cho mức cải thiện 16,00694 dB, tức tỷ số công suất hữu ích trên nhiễu tăng khoảng 39,9 lần. Riêng công suất nhiễu tổng giảm 16,00326 dB. Hai con số gần nhau vì công suất hữu ích được giữ gần nguyên.
+Cột trước lọc khoảng 4,54 dB, sau lọc khoảng 20,54 dB. Dùng các giá trị chưa làm tròn trong [bảng chỉ số](../TTVT/Matlab/simulation_output/ket_qua_goc/simulation_metrics.csv) cho mức cải thiện 16,00694 dB, tức tỷ số công suất hữu ích trên nhiễu tăng khoảng 39,9 lần. Riêng công suất nhiễu tổng giảm 16,00326 dB. Hai con số gần nhau vì công suất hữu ích được giữ gần nguyên.
 
 **Vì sao có lúc dùng 10 log và lúc dùng 20 log?** Tỷ số công suất dùng 10 log₁₀. Công suất tỷ lệ với bình phương biên độ trong cùng điều kiện nên 10 log₁₀(r²) = 20 log₁₀(r) với r là tỷ số biên độ dương.
 

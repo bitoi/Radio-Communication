@@ -38,7 +38,7 @@ Riêng ba mảng dữ liệu ghi được chiếm 135 + 263 + 204 = **602 byte**
 
 ## 4.1. Từ mã ADC đến tín hiệu quanh 0
 
-Đọc [FIR_ProcessSample](../KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L85) cùng [fir_coefficients.h](../TTVT/Matlab/simulation_output/fir_coefficients.h).
+Đọc [FIR_ProcessSample](../KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L85) cùng [fir_coefficients.h](../TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.h).
 
 ```c
 if (adcCode > FIR_ADC_MAX_CODE)

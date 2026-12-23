@@ -18,7 +18,7 @@ MATLAB tạo hai sóng hữu ích 250 Hz và 600 Hz, cộng tone 2.000 Hz cùng 
 | Suy hao tại 2.000 Hz | 60,95 dB | Khả năng giảm riêng tone này ở trạng thái ổn định |
 | RMSE STM32 so với MATLAB | 2,88 × 10⁻⁵ | Đạt ngưỡng 10⁻⁴ trên 8.000 mẫu gốc |
 
-Nguồn số liệu gồm [bảng mô phỏng](../TTVT/Matlab/simulation_output/simulation_metrics.csv) và [bản ghi phần cứng](../KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv). SNR đánh giá chất lượng tín hiệu. RMSE đánh giá hai cách thực hiện cùng phép lọc có khớp nhau hay không. Một bộ lọc không phù hợp với tín hiệu vẫn có thể cho RMSE rất nhỏ nếu cả hai bên tính giống nhau.
+Nguồn số liệu gồm [bảng mô phỏng](../TTVT/Matlab/simulation_output/ket_qua_goc/simulation_metrics.csv) và [bản ghi phần cứng](../KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv). SNR đánh giá chất lượng tín hiệu. RMSE đánh giá hai cách thực hiện cùng phép lọc có khớp nhau hay không. Một bộ lọc không phù hợp với tín hiệu vẫn có thể cho RMSE rất nhỏ nếu cả hai bên tính giống nhau.
 
 ## 2. Năm hướng đề xuất giải quyết vấn đề gì?
 
@@ -34,7 +34,7 @@ Nguồn số liệu gồm [bảng mô phỏng](../TTVT/Matlab/simulation_output/
 
 Giữ nguyên dữ liệu và chỉ đổi một yếu tố mỗi lần. Khi so cửa sổ, giữ bậc 50. Khi so bậc, giữ Hamming. Dùng cùng mép đánh giá 800 và 1.200 Hz. Như vậy, kết quả không bị lẫn với thay đổi của chuỗi nhiễu.
 
-[Code compare_filters.m](../TTVT/Matlab/compare_filters.m) · [Bảng đủ bảy thiết kế](../TTVT/Matlab/simulation_output/extensions/compare/filter_comparison_metrics.csv)
+[Code compare_filters.m](../THUC_HANH_MO_RONG/Matlab/compare_filters.m) · [Bảng đủ bảy thiết kế](../THUC_HANH_MO_RONG/ket_qua_tham_khao/compare/filter_comparison_metrics.csv)
 
 | Cửa sổ bậc 50 | Gợn dải thông p-p | Suy hao nhỏ nhất trong dải chắn | Suy hao tại 2.000 Hz |
 |---|---:|---:|---:|
@@ -43,7 +43,7 @@ Giữ nguyên dữ liệu và chỉ đổi một yếu tố mỗi lần. Khi so 
 | Hamming | **0,314 dB** | **29,76 dB** | 60,95 dB |
 | Blackman | 0,796 dB | 21,17 dB | **85,63 dB** |
 
-![So sánh các cửa sổ](../TTVT/Matlab/simulation_output/extensions/compare/compare_windows.png)
+![So sánh các cửa sổ](../THUC_HANH_MO_RONG/ket_qua_tham_khao/compare/compare_windows.png)
 
 Nếu chỉ hỏi “cửa sổ nào giảm mạnh nhất đúng 2.000 Hz?”, Blackman thắng trong bốn thiết kế. Nếu chưa biết nhiễu sẽ nằm ở đâu từ 1.200 Hz trở lên, hãy nhìn vị trí yếu nhất của mỗi bộ lọc. Hamming có mức suy hao tối thiểu tốt nhất trong nhóm, đồng thời gợn dải thông nhỏ nhất.
 
@@ -56,13 +56,13 @@ Nếu chỉ hỏi “cửa sổ nào giảm mạnh nhất đúng 2.000 Hz?”, B
 | Trễ nhóm (ms) | 1,25 | 3,125 | 6,25 |
 | Phép nhân mỗi giây tín hiệu, tính trực tiếp | 168.000 | 408.000 | 808.000 |
 
-![So sánh ba bậc Hamming](../TTVT/Matlab/simulation_output/extensions/compare/compare_orders.png)
+![So sánh ba bậc Hamming](../THUC_HANH_MO_RONG/ket_qua_tham_khao/compare/compare_orders.png)
 
 **Ví dụ chọn theo yêu cầu.** Nếu đặt trễ ≤ 4 ms, gợn ≤ 0,5 dB và suy hao tối thiểu ≥ 25 dB, trong ba bậc trên chỉ bậc 50 đạt cả ba. Bậc 20 trễ thấp nhưng gợn lớn. Bậc 100 lọc tốt hơn nhưng trễ quá mức giả định. Ba giới hạn này chỉ dùng để minh họa cách quyết định.
 
 **FIR và IIR.** Butterworth bậc 6 trễ khoảng 4,81 mẫu ở 250 Hz và 5,77 mẫu ở 600 Hz. FIR trễ 25 mẫu ở cả hai. IIR có lợi thế về độ trễ trong phép so này. FIR giữ cùng độ dịch thời gian cho các thành phần trong dải thông, phù hợp khi cần bảo toàn hình dạng tổng hợp. Cùng tần số cắt danh định chưa bảo đảm hai thiết kế có cùng đáp ứng biên độ.
 
-![Trễ nhóm FIR và IIR](../TTVT/Matlab/simulation_output/extensions/compare/compare_fir_vs_iir_groupdelay.png)
+![Trễ nhóm FIR và IIR](../THUC_HANH_MO_RONG/ket_qua_tham_khao/compare/compare_fir_vs_iir_groupdelay.png)
 
 ### 2.2. Đo tốc độ tính thật bằng DWT
 
@@ -81,7 +81,7 @@ Ví dụ **giả định** ΔC = 24.576 cho 384 chu kỳ/mẫu, tức 4 µs và 
 - **Hard-float** dùng phần cứng FPU. **Soft-float** dùng các phép toán phần mềm. Giữ nguyên CPU, dữ liệu, thuật toán, clock và tối ưu, chỉ đổi cấu hình tính số thực.
 - Mẫu đo trong Mục 3 của file đề xuất bao gồm giải mã ADC, FIR và đóng gói kết quả, không tính thời gian chờ UART. Muốn đo riêng FIR cần thu hẹp vị trí đặt bộ đếm.
 - Ghi min, trung vị và max của 125 khối mỗi bản. Hệ số tăng tốc = trung vị soft / trung vị hard. Kiểm tra cả RMSE. Để đánh giá trễ hạn, xem khối lâu nhất.
-- Bản đo trả 267 byte thay vì 263 byte. Dùng [fir_extension_run.m](../TTVT/Matlab/fir_extension_run.m) với đối số thứ tư `true`. Khôi phục firmware chuẩn trước các bài HIL khác.
+- Bản đo trả 267 byte thay vì 263 byte. Dùng [fir_extension_run.m](../THUC_HANH_MO_RONG/Matlab/fir_extension_run.m) với đối số thứ tư `true`. Khôi phục firmware chuẩn trước các bài HIL khác.
 
 ### 2.3. Khảo sát dịch tần Doppler
 
@@ -89,7 +89,7 @@ Ví dụ dễ hình dung là tiếng còi xe thay đổi độ cao khi xe tiến
 
 Với sóng mang 2,4 GHz và chuyển động dọc đường truyền, 45, 90, 135, 180 và 225 km/h tương ứng độ lớn dịch tần 100, 200, 300, 400 và 500 Hz. Phân biệt sóng mang 2,4 GHz với tần số cắt FIR băng gốc 1.000 Hz.
 
-[Test Doppler](../TTVT/Matlab/test_doppler_impact.m) · [CSV 11 mốc](../TTVT/Matlab/simulation_output/extensions/doppler/sim/doppler_impact_metrics.csv) · [Phổ ba mốc](../TTVT/Matlab/simulation_output/extensions/doppler/sim/08_pho_tin_hieu_co_doppler.png)
+[Test Doppler](../THUC_HANH_MO_RONG/Matlab/test_doppler_impact.m) · [CSV 11 mốc](../THUC_HANH_MO_RONG/ket_qua_tham_khao/doppler/sim/doppler_impact_metrics.csv) · [Phổ ba mốc](../THUC_HANH_MO_RONG/ket_qua_tham_khao/doppler/sim/08_pho_tin_hieu_co_doppler.png)
 
 | fd | SNR sau lọc | Tổn hao công suất hữu ích | Điều cần chú ý |
 |---:|---:|---:|---|
@@ -100,7 +100,7 @@ Với sóng mang 2,4 GHz và chuyển động dọc đường truyền, 45, 90, 
 | +400 Hz | 19,95 dB | 0,590 dB | Hai sóng lên 650 và 1.000 Hz, sóng thứ hai còn khoảng nửa biên độ |
 | +500 Hz | 19,69 dB | 0,846 dB | Sóng thứ hai lên 1.100 Hz, suy giảm rõ hơn |
 
-![SNR và tổn hao theo độ lệch tần](../TTVT/Matlab/simulation_output/extensions/doppler/sim/07_tac_dong_doppler_SNR.png)
+![SNR và tổn hao theo độ lệch tần](../THUC_HANH_MO_RONG/ket_qua_tham_khao/doppler/sim/07_tac_dong_doppler_SNR.png)
 
 SNR vẫn gần 20 dB ở +500 Hz nhưng một phần tín hiệu đã mất. Do đó cần theo dõi cả tổn hao hữu ích, tốt hơn nữa là đo từng tone khi một thành phần yếu bị che bởi thành phần mạnh. Tổn hao âm rất nhỏ có thể đến từ độ lợi hơi lớn hơn 1.
 
@@ -114,7 +114,7 @@ Trong mô hình BPSK băng gốc, bit 1 ánh xạ thành +1 và bit 0 thành −
 
 **BER = số bit sai / số bit được chấm.** Chẳng hạn, trong 1.000 bit, nếu giảm từ 100 lỗi xuống 5 lỗi thì BER giảm từ 10% xuống 0,5%.
 
-[Script BPSK](../TTVT/Matlab/test_bpsk_ber_stm32.m) · [CSV mô phỏng](../TTVT/Matlab/simulation_output/extensions/bpsk/sim/bpsk_ber.csv)
+[Script BPSK](../THUC_HANH_MO_RONG/Matlab/test_bpsk_ber_stm32.m) · [CSV mô phỏng](../THUC_HANH_MO_RONG/ket_qua_tham_khao/bpsk/sim/bpsk_ber.csv)
 
 Trong bài thử, biên độ sau ánh xạ là 0,16 để chừa khoảng cho nhiễu. Mỗi bit chiếm 8 mẫu tại 8 kHz. Với bit MATLAB thứ k, so dấu ở i = (k−1) × 8 + 5 trước lọc và i+25 sau lọc. Bỏ bốn bit mỗi đầu để tránh quá độ và thiếu đuôi, còn 992 bit trên tổng số 1.000. Eb/N0 là tỷ số năng lượng mỗi bit trên mật độ phổ công suất nhiễu. Tone 2.000 Hz được cộng riêng.
 
@@ -128,7 +128,7 @@ Trong bài thử, biên độ sau ánh xạ là 0,16 để chừa khoảng cho n
 | 10 dB | 287 | 0 | 0 lỗi quan sát được |
 | 12 dB | 291 | 0 | 0 lỗi quan sát được |
 
-![Kết quả BPSK mô phỏng](../TTVT/Matlab/simulation_output/extensions/bpsk/sim/09_bpsk_ber.png)
+![Kết quả BPSK mô phỏng](../THUC_HANH_MO_RONG/ket_qua_tham_khao/bpsk/sim/09_bpsk_ber.png)
 
 Ở 6 dB, BER giảm từ 29,03% xuống 0,81%, số lỗi giảm 36 lần. Không có lỗi trong 992 bit chưa chứng minh BER thật bằng 0. Trên đồ thị log, giá trị 0 được đặt ở 0,5/992 chỉ để hiển thị. Kết quả áp dụng cho cách lấy một mẫu mỗi bit và tone cố định này. Một bộ thu tích phân đủ tám mẫu có thể tự triệt hai chu kỳ nhiễu 2.000 Hz.
 
@@ -167,7 +167,7 @@ passbandRippleDb = highest-lowest
 - MATLAB tính hệ số, đáp ứng và hiệu hai cực trị. Kết quả trên lưới này là **0,3135176274 dB**, làm tròn 0,314 dB. Đổi tập tín hiệu đầu vào mà giữ nguyên b, fs và cách đo sẽ không đổi độ gợn của bộ lọc.
 - Mốc 0–800 Hz được dùng để đánh giá dải thông. Nếu tính tới 1.000 Hz thì đưa cả phần chuyển tiếp vào và có chênh lệch khoảng 6 dB. Các mép đánh giá 800 và 1.200 Hz là quy ước dự án, có thể thay đổi theo ứng dụng.
 
-![Ba đồ thị đáp ứng tần số của bộ lọc](../TTVT/Matlab/simulation_output/02_dap_ung_tan_so.png)
+![Ba đồ thị đáp ứng tần số của bộ lọc](../TTVT/Matlab/simulation_output/ket_qua_goc/02_dap_ung_tan_so.png)
 
 **Có thể đặt gợn trước khi thiết kế không?** Có. Ví dụ đặt dải thông đến 800 Hz, dải chắn từ 1.200 Hz, gợn tối đa 0,1 dB và suy hao tối thiểu 60 dB. Dùng phương pháp Equiripple hoặc ước lượng bậc với Kaiser, sau đó đo lại để xác nhận. Khi đó số tap và trễ có thể khác. Đây là ví dụ đặc tả mới, chưa phải kết quả của bộ lọc hiện tại.
 
@@ -245,7 +245,7 @@ Nếu nhiễu 500 Hz nằm giữa hai sóng hữu ích 250 và 600 Hz, thông th
 
 ## 4. Ví dụ MATLAB tạo một bản ghi ngẫu nhiên có thể tái lập
 
-Đây là đoạn minh họa để thực hành sau, **chưa chạy kiểm thử**. Khi sẵn sàng, tạo script riêng trong `TTVT/Matlab` và đứng tại thư mục đó. Đoạn mã lấy lại b đã lưu, không ghi đè kết quả gốc, không mở COM. Dùng tín hiệu đã đi qua ADC cho cả mô phỏng và đối chiếu.
+Đây là đoạn minh họa để thực hành sau, **chưa chạy kiểm thử**. Khi sẵn sàng, tạo script riêng trong `THUC_HANH_MO_RONG/Matlab` và đứng tại thư mục đó. Đoạn mã lấy lại b đã lưu, không ghi đè kết quả gốc, không mở COM. Dùng tín hiệu đã đi qua ADC cho cả mô phỏng và đối chiếu.
 
 | Tham số | Khoảng dùng thử |
 |---|---|

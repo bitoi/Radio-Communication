@@ -40,7 +40,7 @@ Nếu muốn có kết quả cho báo cáo mà chưa cần sửa firmware, làm 
 1. Mở MATLAB R2025a. Trong **Command Window**, chạy lần lượt các lệnh dưới đây. Đường dẫn tính từ thư mục thực tế của dự án.
    
    ```matlab
-   cd('E:\Project\Thông tin vô tuyến\TTVT\Matlab')
+   cd('E:\Project\Thông tin vô tuyến\THUC_HANH_MO_RONG\Matlab')
    which fir1
    which grpdelay
    which compare_filters
@@ -50,7 +50,7 @@ Nếu muốn có kết quả cho báo cáo mà chưa cần sửa firmware, làm 
    assert(S.fs==8000 && S.fc==1000 && numel(S.b)==51 && numel(S.adcCode)==8000)
    assert(abs(S.voltsPerSignalUnit-0.777941577874)<1e-10)
    ```
-2. Nếu thiếu `fir1` hoặc `grpdelay`, kiểm tra Signal Processing Toolbox bằng `ver`. Nếu thiếu MAT, chạy [Thongtinvotuyen.m](TTVT/Matlab/Thongtinvotuyen.m) với thông số gốc rồi chạy lại khối kiểm tra. Script gốc ghi lại kết quả mô phỏng, vì vậy hãy lưu riêng bộ dữ liệu đã tùy chỉnh trước. Nếu hệ số hay thang ADC đã đổi, đối chiếu [header gốc](TTVT/Matlab/simulation_output/fir_coefficients.h) với firmware trước khi chạy HIL.
+2. Nếu thiếu `fir1` hoặc `grpdelay`, kiểm tra Signal Processing Toolbox bằng `ver`. Nếu thiếu MAT, chạy [Thongtinvotuyen.m](THUC_HANH_MO_RONG/Matlab/Thongtinvotuyen.m) với thông số gốc rồi chạy lại khối kiểm tra. Script gốc ghi lại kết quả mô phỏng, vì vậy hãy lưu riêng bộ dữ liệu đã tùy chỉnh trước. Nếu hệ số hay thang ADC đã đổi, đối chiếu [header gốc](THUC_HANH_MO_RONG/Matlab/simulation_output/fir_coefficients.h) với firmware trước khi chạy HIL.
 3. Chạy **không đối số** để mô phỏng. Các file mới nằm dưới `simulation_output/extensions/`. Tên thư mục `sim` là kết quả mô phỏng và `hil` là lượt thực sự gọi COM. Chạy lại cùng chế độ sẽ cập nhật file của chế độ đó. Đổi tên thư mục kết quả cũ nếu cần giữ nhiều lần đo.
 4. Khi cần dùng bo, xem [sơ đồ năm dây](KET_QUA_THUC_NGHIEM_MOI/so_do_noi_5_day.png). Ngắt nguồn khi đổi dây. EN–GND trên DevKit, GND–GND, VIN–5V, TX0–PA9, RX0–PA10. Chỉ cấp nguồn qua Micro-USB của DevKit. Không đồng thời cắm USB-C của Black Pill. Để BOOT0 thấp, reset, đợi LED PC13 nháy hai lần và đóng kết nối CubeProgrammer.
 5. Chạy `serialportlist("available")`. Chọn đúng cổng CP2102 bằng cách so sánh danh sách trước và sau khi cắm. Ví dụ dưới dùng `port = "COM4"`, cần thay bằng kết quả trên máy. Với **firmware UART chuẩn**, thử trước một lượt dữ liệu gốc.
@@ -63,7 +63,7 @@ Nếu muốn có kết quả cho báo cáo mà chưa cần sửa firmware, làm 
    assert(rmse<1e-4)
    ```
 
-   Kỳ vọng khoảng 2,88 × 10⁻⁵ với bản ghi gốc. [Hàm dùng chung](TTVT/Matlab/fir_extension_run.m) kiểm tra chữ ký OUT1, sequence và count, mỗi lượt bắt đầu bằng seq = 0. Nếu sai header hoặc timeout, dừng, kiểm tra chế độ firmware, COM, dây và reset bo rồi chạy lại từ gói 0. Nếu nhận đủ nhưng RMSE cao, kiểm tra 51 hệ số, hệ số đổi ADC và phép chia 10.000. Không dùng `yAligned` làm tham chiếu HIL.
+   Kỳ vọng khoảng 2,88 × 10⁻⁵ với bản ghi gốc. [Hàm dùng chung](THUC_HANH_MO_RONG/Matlab/fir_extension_run.m) kiểm tra chữ ký OUT1, sequence và count, mỗi lượt bắt đầu bằng seq = 0. Nếu sai header hoặc timeout, dừng, kiểm tra chế độ firmware, COM, dây và reset bo rồi chạy lại từ gói 0. Nếu nhận đủ nhưng RMSE cao, kiểm tra 51 hệ số, hệ số đổi ADC và phép chia 10.000. Không dùng `yAligned` làm tham chiếu HIL.
 
 **Phạm vi số liệu.** Chỉ những phép thử đã chạy mới được ghi thành kết quả. Ô STM32 bằng NaN trong chế độ mô phỏng nghĩa là chưa đo, không phải sai số bằng 0. Ngưỡng RMSE 10⁻⁴ lấy từ dự án. Các ngưỡng phân tích khác bên dưới là lựa chọn khảo sát.
 
@@ -101,7 +101,7 @@ Butterworth bậc 6 có 7 hệ số tử và 6 hệ số mẫu ngoài a[0] = 1. 
 
 ### 2.2. Thực hành so sánh bảy thiết kế
 
-1. Mở [compare_filters.m](TTVT/Matlab/compare_filters.m). Hàm lấy cùng `xAdc` và `desired` cho cả bảy cấu hình. Giữ nguyên file thiết kế và header của bo.
+1. Mở [compare_filters.m](THUC_HANH_MO_RONG/Matlab/compare_filters.m). Hàm lấy cùng `xAdc` và `desired` cho cả bảy cấu hình. Giữ nguyên file thiết kế và header của bo.
 2. Tại thư mục MATLAB vừa chuẩn bị, chạy khối dưới. Mỗi dòng là một thiết kế. Các dòng Hamming50 chỉ cần tính một lần và được dùng lại ở cả ba phép so sánh.
 
 ```matlab
@@ -157,7 +157,7 @@ foreach ($item in 'Core','Drivers','STM32F411CEUX_FLASH.ld') {
     Copy-Item -LiteralPath (Join-Path $base $item) -Destination $work -Recurse
 }
 Copy-Item 'KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c' $work
-Copy-Item 'TTVT/Matlab/simulation_output/fir_coefficients.h' "$work/Core/Inc/fir_coefficients.h" -Force
+Copy-Item 'THUC_HANH_MO_RONG/Matlab/simulation_output/fir_coefficients.h' "$work/Core/Inc/fir_coefficients.h" -Force
 $gcc = (Get-ChildItem 'stm32/STM32CubeIDE_2.2.0' -Recurse -Filter arm-none-eabi-gcc.exe |
     Select-Object -First 1).FullName
 $cli = Join-Path $root 'stm32/instalcubeprog/bin/STM32_Programmer_CLI.exe'
@@ -311,7 +311,7 @@ flowchart LR
 
 ### 4.2. Thử nghiệm dịch tần trên PC rồi đối chiếu với bo
 
-1. Mở [test_doppler_impact.m](TTVT/Matlab/test_doppler_impact.m). Dòng `fd` đặt 11 độ lệch từ −1.000 đến +500 Hz. Dùng lại cùng chuỗi nhiễu trắng từ bản ghi gốc bằng cách trừ tín hiệu sạch và tone 2.000 Hz ra khỏi `xIdeal`. Giữ nguyên hệ số V/đơn vị để tương thích firmware.
+1. Mở [test_doppler_impact.m](THUC_HANH_MO_RONG/Matlab/test_doppler_impact.m). Dòng `fd` đặt 11 độ lệch từ −1.000 đến +500 Hz. Dùng lại cùng chuỗi nhiễu trắng từ bản ghi gốc bằng cách trừ tín hiệu sạch và tone 2.000 Hz ra khỏi `xIdeal`. Giữ nguyên hệ số V/đơn vị để tương thích firmware.
 2. Mỗi lượt dịch cả hai sóng hữu ích và tone nhiễu theo cùng fd, cộng nhiễu, đổi về điện áp và đếm số mẫu ngoài dải trước khi kẹp 0–3,3 V. Lượng tử hóa về 0–4.095. Tại fd = 0, chương trình kiểm tra từng mã ADC trùng bản gốc.
 3. Chạy mô phỏng trước.
 
@@ -322,7 +322,7 @@ D(ismember(D.Doppler_Hz,[-1000 -800 0 400 500]),:)
 D(D.SNRout_MATLAB_dB<15,["Doppler_Hz","SNRout_MATLAB_dB"])
 ```
 
-4. Đọc [CSV mô phỏng](TTVT/Matlab/simulation_output/extensions/doppler/sim/doppler_impact_metrics.csv), [đồ thị SNR và tổn hao](TTVT/Matlab/simulation_output/extensions/doppler/sim/07_tac_dong_doppler_SNR.png) và [phổ ba mốc](TTVT/Matlab/simulation_output/extensions/doppler/sim/08_pho_tin_hieu_co_doppler.png). Bỏ 51 mẫu đầu khi tính công suất, giữ cả 8.000 mẫu cho RMSE. Tổn hao `SignalLoss_dB = −Gsig` nên giá trị dương biểu thị mất công suất. Có thể âm rất nhỏ nếu độ lợi hơi lớn hơn 1.
+4. Đọc [CSV mô phỏng](THUC_HANH_MO_RONG/ket_qua_tham_khao/doppler/sim/doppler_impact_metrics.csv), [đồ thị SNR và tổn hao](THUC_HANH_MO_RONG/ket_qua_tham_khao/doppler/sim/07_tac_dong_doppler_SNR.png) và [phổ ba mốc](THUC_HANH_MO_RONG/ket_qua_tham_khao/doppler/sim/08_pho_tin_hieu_co_doppler.png). Bỏ 51 mẫu đầu khi tính công suất, giữ cả 8.000 mẫu cho RMSE. Tổn hao `SignalLoss_dB = −Gsig` nên giá trị dương biểu thị mất công suất. Có thể âm rất nhỏ nếu độ lợi hơi lớn hơn 1.
 
 | fd (Hz) | Tần số cần chú ý | SNR đầu ra MATLAB (dB) | Cách đọc |
 |---:|---|---:|---|
@@ -369,7 +369,7 @@ flowchart LR
 
 ### 5.2. Thực hành BPSK băng gốc và đếm lỗi bit
 
-1. Mở [test_bpsk_ber_stm32.m](TTVT/Matlab/test_bpsk_ber_stm32.m). Dùng hạt giống 7, 1.000 bit, 8 mẫu/bit, tốc độ 1.000 bit/s. Ánh xạ bit 0 thành −1, bit 1 thành +1 rồi nhân A = 0,16 để chừa khoảng cho nhiễu trước ADC. Xung chữ nhật có điểm không đầu tiên ở 1.000 Hz và vẫn có búp phụ ngoài dải.
+1. Mở [test_bpsk_ber_stm32.m](THUC_HANH_MO_RONG/Matlab/test_bpsk_ber_stm32.m). Dùng hạt giống 7, 1.000 bit, 8 mẫu/bit, tốc độ 1.000 bit/s. Ánh xạ bit 0 thành −1, bit 1 thành +1 rồi nhân A = 0,16 để chừa khoảng cho nhiễu trước ADC. Xung chữ nhật có điểm không đầu tiên ở 1.000 Hz và vẫn có búp phụ ngoài dải.
 2. Quét Eb/N0 từ 0 đến 12 dB bước 2. Cộng tone 2.000 Hz biên độ 0,40 pha π/7 và nhiễu Gaussian thực. Với mô hình lấy mẫu này, năng lượng bit rời rạc là 8A². Độ lệch chuẩn AWGN bằng `A*sqrt(8/(2*10^(EbN0_dB/10)))`. Tone được cộng riêng, không tính vào N0. Dùng cùng chuỗi nhiễu chuẩn cho bảy mức để dễ so sánh.
 3. Đưa tín hiệu qua cùng ADC và FIR như Mục 4. Với bit MATLAB thứ k, chọn mẫu thứ 5 trong nhóm 8 mẫu, tức `i = (k-1)*8 + 5`. So dấu đầu vào tại i và đầu ra tại i+25. Giá trị ≥ 0 cho bit 1. Chấm cùng các bit 5 đến 996, bỏ bốn bit mỗi đầu để tránh quá độ và thiếu đuôi. Mẫu sau lọc cuối dùng chỉ số 7.990 trong 8.000 phần tử.
 4. Chạy thử trên PC và kiểm tra số bit thực sự đem chấm.
@@ -381,7 +381,7 @@ assert(all(B.Clipped==0))
 B(:,["EbN0_dB","ErrRaw","ErrMATLAB","BERraw","BERmatlab"])
 ```
 
-5. Mở [bảng BER](TTVT/Matlab/simulation_output/extensions/bpsk/sim/bpsk_ber.csv) và [đồ thị bán log](TTVT/Matlab/simulation_output/extensions/bpsk/sim/09_bpsk_ber.png). Ở 6 dB, lần chạy kiểm tra có 288 lỗi trước lọc và 8 lỗi sau lọc trên 992 bit. Tại 10 và 12 dB quan sát được 0 lỗi sau lọc. CSV ghi đúng 0, hình đặt điểm 0 ở 0,5/992 để nhìn được trên trục log. Không dùng giá trị hiển thị đó làm BER đo được.
+5. Mở [bảng BER](THUC_HANH_MO_RONG/ket_qua_tham_khao/bpsk/sim/bpsk_ber.csv) và [đồ thị bán log](THUC_HANH_MO_RONG/ket_qua_tham_khao/bpsk/sim/09_bpsk_ber.png). Ở 6 dB, lần chạy kiểm tra có 288 lỗi trước lọc và 8 lỗi sau lọc trên 992 bit. Tại 10 và 12 dB quan sát được 0 lỗi sau lọc. CSV ghi đúng 0, hình đặt điểm 0 ở 0,5/992 để nhìn được trên trục log. Không dùng giá trị hiển thị đó làm BER đo được.
 6. Chạy HIL với firmware chuẩn. Kết quả ghi ở `extensions/bpsk/hil`.
 
 ```matlab
@@ -526,7 +526,7 @@ save('simulation_output/adc_capture_01.mat','a','x','y','ref','st')
 
 | Hạng mục | Đã xác minh trên máy tính | Còn phải đo trên bo |
 |---|---|---|
-| So sánh thiết kế | [7 dòng CSV](TTVT/Matlab/simulation_output/extensions/compare/filter_comparison_metrics.csv) và 3 hình MATLAB | Không bắt buộc |
+| So sánh thiết kế | [7 dòng CSV](THUC_HANH_MO_RONG/ket_qua_tham_khao/compare/filter_comparison_metrics.csv) và 3 hình MATLAB | Không bắt buộc |
 | Đo chu kỳ | Biên dịch hai bản thử hard và soft trong thư mục tạm | Nạp, lấy 125 lần đo mỗi bản, so RMSE và tải |
 | Dịch tần | 11 mốc mô phỏng, 2 hình và CSV | Đối chiếu 11 lượt HIL |
 | BPSK | 7 mức Eb/N0, 1 hình và CSV | Đếm lỗi và RMSE của STM32 |

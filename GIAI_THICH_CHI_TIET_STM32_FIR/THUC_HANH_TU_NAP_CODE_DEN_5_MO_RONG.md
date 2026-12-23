@@ -4,7 +4,7 @@
 
 **Thiết bị** · Black Pill STM32F411CEU6, ESP32 DevKit dùng IC CP2102, cáp Micro-USB có dây dữ liệu, 5 dây nối, máy Windows có MATLAB R2025a và Signal Processing Toolbox. Dùng ADC mô phỏng 12-bit, không cần lắp mạch analog. Tất cả lệnh bên dưới dành cho dự án tại `E:\Project\Thông tin vô tuyến`.
 
-**Cách đọc.** Dán các khối `powershell` vào Windows PowerShell và các khối `matlab` vào MATLAB Command Window. Chạy từng khối theo thứ tự, không dán tất cả một lần. Nếu lệnh `assert` báo lỗi, kiểm tra ngay bước vừa chạy. Các số minh họa là mốc đối chiếu, khi viết báo cáo dùng số đo mới của chính lượt chạy.
+**Cách đọc.** Phần I dùng giao diện STM32CubeProgrammer để nạp và MATLAB Editor để chạy. Các khối `matlab` dùng trong Command Window của MATLAB. Chỉ cần khối `powershell` nếu chọn cách nạp bằng lệnh. Chạy từng khối theo thứ tự, không dán tất cả một lần. Nếu lệnh `assert` báo lỗi, kiểm tra ngay bước vừa chạy. Các số minh họa là mốc đối chiếu, khi viết báo cáo dùng số đo mới của chính lượt chạy.
 
 <a id="goc"></a>
 
@@ -17,21 +17,38 @@ Phiên bản cũ ở đây là bộ FIR Hamming 51 tap đã chạy thành công 
 | [A1–A3](#a) | Kiểm tra tệp, nối 5 dây, xác định COM | PC nhận đúng CP2102 |
 | A4–A5 | Nạp BIN chuẩn, chuyển sang chế độ chạy | Verify thành công, PC13 nháy hai lần |
 | [B1–B2](#b) | Chạy mô phỏng MATLAB gốc | Có 5 hình, hệ số FIR và MAT |
+| [B2.1](#matlabplots) | Đọc lại MAT, phân tích riêng trên MATLAB | 7 hình đối chiếu được với B3.1 và bảng chỉ số |
 | B3 | Gửi mẫu xuống STM32 và đọc kết quả | 8.000 mẫu, không lỗi khung và RMSE dưới 10⁻⁴ |
+| [B3.1](#phantich) | Phân tích lại dữ liệu đã lưu, không cần bo | 7 hình 07–13 và bảng chỉ số |
 | [B4–B5](#luugoc) | Đọc hình, lưu riêng kết quả, đóng COM và tháo bo | Có bản ghi hoàn chỉnh để nộp hoặc so sánh về sau |
 
 <a id="a"></a>
 
 ## A. Đấu nối và nạp chương trình chuẩn
 
-### A1. Xác định đúng file
+### A1. Mở đúng thư mục và chọn cách thực hành
+
+Trong File Explorer, dán `E:\Project\Thông tin vô tuyến\TTVT\Matlab` vào thanh địa chỉ. Đây cũng là **Current Folder** cho toàn bộ phần B.
+
+| Bạn muốn làm gì? | Bắt đầu từ đâu? |
+|---|---|
+| Xem tín hiệu, phổ và hệ số khi chỉ có máy tính hoặc đang cắm USB-C trực tiếp | Làm B1–B2.1 ngay. Có thể để bo rút khỏi máy. |
+| Chạy 8.000 mẫu trên bo đã có firmware UART chuẩn | Làm A2–A3, bỏ qua A4, làm A5 rồi B1–B5. |
+| Nạp lại firmware chuẩn, sau đó chạy cả bài | Làm lần lượt A2–A5 bằng giao diện rồi B1–B5. |
+
+**Nếu đang cắm USB-C trực tiếp vào Black Pill**, rút cáp đó trước khi đấu A2. Firmware này giao tiếp qua PA9/PA10. Nếu Windows nhận USB DFU khi vào bootloader thì đó là chế độ nạp. MATLAB ở B3 vẫn cần cổng COM của CP2102. Không chọn COM1 chỉ vì đây là cổng duy nhất hiện ra.
+
+**Về STM32CubeIDE.** Có thể dùng IDE để xem mã C hoặc debug với ST-LINK và cấu hình đúng cho bản UART. Project `stm32/stm32cubemx/TTVT` trong kho là bản USB CDC. Bấm Build/Run ở project đó có thể nạp nhầm chương trình. Với BIN đã có, dùng CubeProgrammer ở A4 để giữ đúng bản UART. Hai script MATLAB hiện tại chỉ mô phỏng và trao đổi dữ liệu, không nạp Flash.
 
 | Tệp | Dùng lúc nào? |
 |---|---|
-| [TTVT_UART.bin](../KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/TTVT_UART.bin) | File máy đã biên dịch. Nạp trực tiếp vào Flash của STM32 |
+| [TTVT_UART.bin](../TTVT/Matlab/TTVT_UART.bin) | File máy đã biên dịch. Nạp trực tiếp vào Flash của STM32 |
+| [TTVT_UART.elf](../TTVT/Matlab/TTVT_UART.elf) | Tệp phục vụ phân tích và debug. Khi đã chọn BIN ở A4, không nạp thêm ELF |
 | [main_uart.c](../KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) | Mã nguồn để đọc hiểu, không cần sửa hay biên dịch lại khi dùng BIN có sẵn |
 | [Thongtinvotuyen.m](../TTVT/Matlab/Thongtinvotuyen.m) | Tạo hệ số, tín hiệu và đáp án MATLAB |
 | [run_stm32_fir_usb.m](../TTVT/Matlab/run_stm32_fir_usb.m) | Gửi bộ mẫu gốc qua cổng COM và lưu CSV |
+| [analyze_matlab_results.m](../TTVT/Matlab/analyze_matlab_results.m) | Phân tích riêng mô phỏng B2 từ tệp MAT, không cần bo |
+| [analyze_stm32_results.m](../TTVT/Matlab/analyze_stm32_results.m) | Phân tích bản ghi sau B3 và xuất hình 07–13 |
 
 Nếu bo đã có đúng firmware chuẩn và bạn chỉ muốn chạy lại, làm A2, A3 rồi chuyển thẳng sang A5 và B. Nếu dùng bo mới hoặc không chắc đang chạy phiên bản nào, thực hiện đủ A4–A5 sau khi xác nhận có thể ghi đè Flash. Bài gốc dùng BIN sẵn nên không cần mở CubeIDE để biên dịch lại.
 
@@ -53,28 +70,37 @@ Kiểm tra lại nhãn chân trước khi cắm cáp. **Chỉ cấp nguồn qua 
 
 1. Nhấn Windows + X → Device Manager → Ports (COM & LPT). Cắm Micro-USB vào DevKit. Ghi lại số cổng mới có tên Silicon Labs CP210x. Ví dụ dưới dùng COM4. Nếu máy hiện COM7, thay COM4 bằng COM7 ở **cả hai cửa sổ**.
 2. Không thấy cổng thì kiểm tra cáp có truyền dữ liệu và [driver CP210x của Silicon Labs](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers). Có COM mới chỉ xác nhận PC nhận CP2102.
-3. Mở PowerShell và chạy khối chuẩn bị. Khối này chưa ghi Flash.
+3. Trong MATLAB, có thể gõ `serialportlist("available")` để kiểm tra cổng đang rảnh. Nếu chưa nhận CP210x, có thể làm đến B2.1. Để nạp tiếp, đóng Serial Monitor và mọi ứng dụng giữ COM. Nếu MATLAB đã chạy B3, gõ `clear cleanupSerial serial`.
+4. Nếu cần nạp, mở [STM32CubeProgrammer.exe](../stm32/instalcubeprog/bin/STM32CubeProgrammer.exe) bằng File Explorer. Đường dẫn đầy đủ là `E:\Project\Thông tin vô tuyến\stm32\instalcubeprog\bin\STM32CubeProgrammer.exe`. Nếu dùng PowerShell, bỏ qua bước mở ứng dụng và xem phương án cuối A4.
+
+### A4. Nạp bằng giao diện STM32CubeProgrammer
+
+**Ghi Flash sẽ thay chương trình trên bo.** Chỉ ghi khi đã xác định đúng bo và đã lưu chương trình cần giữ. Nếu chưa muốn ghi, có thể dừng sau bước 3 và chọn **Disconnect**.
+
+1. Trong danh sách giao tiếp ở góc trên bên phải, chọn **UART**. Chọn **Port** đúng tên CP210x vừa tìm ở A3. Đặt **Baudrate 115200**, **Parity Even**, **Data bits 8**, **Stop bits 1**, **Flow control None** nếu có. Đây là cấu hình bootloader. Giữ nguyên cấu hình trong script MATLAB khi chạy ứng dụng.
+2. Trên Black Pill, giữ **BOOT0**, nhấn rồi thả **NRST**, đợi khoảng một giây rồi thả **BOOT0**. Không reset thêm ở bước này.
+3. Bấm **Connect**. Kiểm tra phần thông tin chip nhận đúng dòng STM32F411 và dung lượng Flash phù hợp với bo. Nếu kết nối thất bại, kiểm tra COM có bị chiếm, EN–GND, PA9/PA10 rồi lặp lại bước 2. Không ghi khi chưa nhận đúng chip.
+4. Chọn **Erasing & Programming** ở thanh bên trái. Bấm **Browse** ở mục **File path** rồi chọn `E:\Project\Thông tin vô tuyến\TTVT\Matlab\TTVT_UART.bin` (5.548 byte).
+5. Đặt **Start address** bằng `0x08000000`. Bật **Verify after programming**. Để trống **Skip flash memory erase before programming** và **Run after programming**. Không bấm **Full chip erase**. Sẽ reset thủ công ở A5.
+6. Nhấn **Start Programming** một lần. Chờ log xác nhận cả ghi và kiểm tra dữ liệu thành công. Nếu verify lỗi, dừng tại đây và kiểm tra tệp, cáp và địa chỉ. Khi thành công, nhấn **Disconnect**, đóng CubeProgrammer rồi sang **A5**.
+
+Tham khảo hướng dẫn ST về [cấu hình UART](https://www.st.com/resource/en/user_manual/dm00403500.pdf#page=29) và [ghi, kiểm tra Flash](https://www.st.com/resource/en/user_manual/dm00403500.pdf#page=37).
+
+#### Phương án PowerShell thay cho giao diện A3–A4
+
+**Bỏ qua toàn bộ mục này nếu đã nạp bằng giao diện.** Nếu chọn dòng lệnh, đóng CubeProgrammer, thay COM4 bằng cổng ở A3 rồi chạy khối chuẩn bị dưới đây.
 
 ```powershell
 $root = 'E:\Project\Thông tin vô tuyến'
 Set-Location -LiteralPath $root
 $port = 'COM4'
 $cli = Join-Path $root 'stm32/instalcubeprog/bin/STM32_Programmer_CLI.exe'
-$standard = Join-Path $root 'KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/TTVT_UART.bin'
+$standard = Join-Path $root 'TTVT/Matlab/TTVT_UART.bin'
 Get-Item -LiteralPath $cli,$standard -ErrorAction Stop | Select-Object FullName,Length
 [System.IO.Ports.SerialPort]::GetPortNames()
 ```
 
-Phải thấy cả CLI và BIN, BIN chuẩn trong dự án hiện có 5.548 byte. Nếu đóng PowerShell rồi mở lại, chạy lại A3 để tạo lại các biến.
-
-### A4. Vào bootloader rồi ghi Flash
-
-**Lệnh dưới xóa sector 0 và 1 trên bo được chọn.** Chỉ tiếp tục khi đúng cổng, đúng Black Pill và đã lưu chương trình cũ cần giữ. Đóng Serial Monitor, PuTTY và mọi kết nối CubeProgrammer. Trong MATLAB nếu đã chạy bài gốc, dùng `clear cleanupSerial serial` để nhả COM.
-
-1. Nhấn **giữ BOOT0** trên STM32.
-2. Trong lúc vẫn giữ BOOT0, bấm rồi thả **NRST**.
-3. Đợi khoảng một giây và thả BOOT0. Không bấm NRST thêm trước khi chạy lệnh.
-4. Quay lại PowerShell, chạy lệnh nạp sau.
+Kiểm tra đúng đường dẫn và kích thước BIN. Vào bootloader theo bước 2 của A4. Khối tiếp theo xóa sector 0 và 1, nạp rồi kiểm tra Flash. Chỉ chạy trên bo được phép ghi đè.
 
 ```powershell
 if (!(Test-Path -LiteralPath $cli) -or !(Test-Path -LiteralPath $standard)) {
@@ -84,7 +110,7 @@ if (!(Test-Path -LiteralPath $cli) -or !(Test-Path -LiteralPath $standard)) {
 if ($LASTEXITCODE -ne 0) { throw 'Nap hoac verify that bai' }
 ```
 
-5. Kiểm tra log xác nhận ghi và verify thành công. Nếu thấy `Activating device: KO`, đừng đổi địa chỉ Flash. Đối chiếu COM, EN–GND, PA9/PA10 rồi lặp đúng thao tác BOOT0 và NRST.
+Khi log báo ghi và verify thành công, sang A5. Nếu thấy `Activating device: KO`, kiểm tra COM và thao tác vào bootloader ở bước 2.
 
 ### A5. Chuyển về chạy ứng dụng
 
@@ -96,7 +122,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Nap hoac verify that bai' }
 
 ### B1. Kiểm tra MATLAB, đường dẫn và kết quả cũ
 
-Mở MATLAB R2025a. Lưu công việc đang làm vì hai script gốc có lệnh `clear`, trong đó script thiết kế còn đóng hình đang mở. Trong Command Window chạy:
+Mở MATLAB R2025a. Dán `E:\Project\Thông tin vô tuyến\TTVT\Matlab` vào thanh **Current Folder** rồi nhấn Enter. Kiểm tra thấy bốn tệp `.m`, BIN, ELF và `simulation_output`. Lưu công việc đang làm vì hai script gốc có lệnh `clear`, trong đó script thiết kế còn đóng hình đang mở. Trong Command Window chạy:
 
 ```matlab
 cd('E:\Project\Thông tin vô tuyến\TTVT\Matlab')
@@ -105,10 +131,14 @@ ver
 which fir1
 which Thongtinvotuyen
 which run_stm32_fir_usb
+which analyze_matlab_results
+which analyze_stm32_results
 serialportlist("available")
 ```
 
-Nếu thiếu `fir1`, kiểm tra Signal Processing Toolbox. Hai lệnh `which` cho script phải trỏ tới đúng thư mục `TTVT/Matlab`. Nếu có nhiều bản trùng tên, dùng `which Thongtinvotuyen -all` để kiểm tra.
+Nếu thiếu `fir1`, kiểm tra Signal Processing Toolbox. Bốn lệnh `which` cho tệp MATLAB phải trỏ tới đúng thư mục `TTVT/Matlab`. Nếu có nhiều bản trùng tên, dùng `which Thongtinvotuyen -all` để kiểm tra.
+
+Hai tệp đang dùng nằm trực tiếp trong `simulation_output`. B2 tạo [simulation_results.mat](../TTVT/Matlab/simulation_output/simulation_results.mat) và B3 tạo [stm32_usb_results.csv](../TTVT/Matlab/simulation_output/stm32_usb_results.csv). Giữ hai tệp của cùng một lượt để phân tích. [ket_qua_goc](../TTVT/Matlab/simulation_output/ket_qua_goc) chứa 6 PNG, 2 CSV và 1 header của B2–B3, [analysis_matlab](../TTVT/Matlab/simulation_output/analysis_matlab) chứa hình B2.1 và [analysis_stm32](../TTVT/Matlab/simulation_output/analysis_stm32) chứa hình B3.1. Giữ nguyên tên thư mục để các hàm tìm đúng dữ liệu.
 
 Các script ghi vào `simulation_output`, có thể thay file cùng tên. Tạo bản lưu trước lần thực hành nếu cần giữ kết quả vừa có. Bản lưu nằm ngoài thư mục được sao chép.
 
@@ -124,51 +154,122 @@ end
 
 ### B2. Tạo tín hiệu và bộ lọc trên PC
 
-Chạy riêng lệnh này. Có thể mở file trong Editor rồi nhấn F5.
+Trong Current Folder, nháy đúp **Thongtinvotuyen.m** rồi bấm **Run** (F5) trong Editor. Hoặc gõ lệnh dưới đây trong Command Window. Chỉ cần chạy một lần.
 
 ```matlab
 Thongtinvotuyen
 ```
 
-Xem 5 hình và bảng in trong Command Window. Mở [thư mục kết quả](../TTVT/Matlab/simulation_output) để tìm `simulation_results.mat`, `fir_coefficients.h`, `fir_coefficients.csv`, `simulation_metrics.csv` và các hình 01–05. Kiểm tra bằng lệnh sau.
+Xem 5 hình và bảng in trong Command Window. Tìm `simulation_results.mat` ngay trong `simulation_output`. Mở [ket_qua_goc](../TTVT/Matlab/simulation_output/ket_qua_goc) để tìm `fir_coefficients.h`, `fir_coefficients.csv`, `simulation_metrics.csv` và các hình 01–05. Kiểm tra bằng lệnh sau.
 
 ```matlab
 S = load("simulation_output/simulation_results.mat");
 assert(S.fs==8000 && S.fc==1000 && S.filterOrder==50 && numel(S.b)==51)
 assert(numel(S.adcCode)==8000 && all(S.adcCode(:)>=0 & S.adcCode(:)<=4095))
 assert(abs(S.voltsPerSignalUnit-0.777941577874)<1e-10)
-disp(readtable("simulation_output/simulation_metrics.csv"))
+disp(readtable("simulation_output/ket_qua_goc/simulation_metrics.csv"))
 ```
 
 Mốc gốc là trễ 25 mẫu, gợn 0,314 dB, suy hao tại 2.000 Hz khoảng 60,95 dB và SNR từ 4,54 lên 20,54 dB. Nếu khác nhiều, kiểm tra `rng(7,"twister")` và tham số gốc. Việc MATLAB tạo lại header không tự thay đổi firmware đã nạp. Trong hướng dẫn này giữ nguyên bộ hệ số của bo.
 
+<a id="matlabplots"></a>
+
+### B2.1. Phân tích riêng phía MATLAB để đối chiếu với STM32
+
+1. Sau B2, mở [analyze_matlab_results.m](../TTVT/Matlab/analyze_matlab_results.m) và nhấn **F5**. Nếu đã có `simulation_output/simulation_results.mat` của lần đo muốn phân tích, chạy thẳng B2.1 để giữ nguyên đầu vào. Bước này không cần cổng COM hay CSV của STM32.
+2. Mở `simulation_output/analysis_matlab` để xem 7 PNG và `metrics.csv`. Lần chạy sau cập nhật các tệp cùng tên ở đây. Năm hình gốc do B2 tạo nằm trong `simulation_output/ket_qua_goc`.
+3. Khi đã có kết quả B3.1, đặt hình MATLAB cạnh **khung trên** của hình STM32 tương ứng. Khung dưới của B3.1 cho biết hai phương pháp lệch nhau thế nào. Màu xanh dương là MATLAB, cam là STM32 khi biểu diễn đầu ra, xanh lá là tín hiệu sạch và xám là đầu vào ADC.
+
+| MATLAB | STM32 | Cách đọc |
+|---|---|---|
+| 01 · Dạng sóng | 07 | Xem lần lượt tín hiệu sạch, tín hiệu có nhiễu và đầu ra đã bù trễ 25 mẫu trong 40 ms đầu. |
+| 02 · Đáp ứng tần số | 12 | Đọc độ lợi tại 250, 600, 1.000 và 2.000 Hz ở khung dB. Độ lợi −60,95 dB tương ứng mức suy hao 60,95 dB. |
+| 03 · Phổ FFT | 08 | Đối chiếu phổ đầu vào và đầu ra ở cùng thang −160 đến 5 dB, FFT một phía trên 8.000 mẫu. |
+| 04 · Hệ số FIR | 13 | Kiểm tra tính đối xứng quanh k = 25. Hình 04 dùng hệ số thiết kế, hình 13 dùng hệ số ước lượng từ bản ghi. |
+| 05 · SNR | 09 | Đọc SNR trước và sau lọc. Cả hai phía bỏ 51 mẫu đầu, dùng thành phần sạch đã lọc làm chuẩn đầu ra. |
+| 05a · Sai lệch từng mẫu | 10 | Trừ tín hiệu sạch gốc khỏi đầu ra đã bù trễ. Giữ 7.950 mẫu có đủ lịch sử lọc và căn chỉnh được. |
+| 05b · Histogram | 11 | Xem độ rộng và độ lệch quanh 0 của cùng 7.950 sai lệch, chia thành 50 khoảng. |
+
+**Hai loại sai số.** `RMSvsClean` trong bảng B2.1 đo độ lệch giữa đầu ra và tín hiệu sạch, gồm cả nhiễu còn lại và biến dạng do lọc. Ngưỡng 0,0001 ở B3 chỉ áp dụng cho RMSE giữa STM32 và MATLAB trên đủ 8.000 mẫu. Muốn đối chiếu cùng một lần đo, kiểm tra B3.1 đã xác nhận MAT khớp CSV và chạy lại cả hai hàm phân tích sau khi thay dữ liệu.
+
 ### B3. Gửi dữ liệu xuống bo thật
 
 1. Đợi bo chạy ứng dụng và bảo đảm A5 đã xong.
-2. Chạy `run_stm32_fir_usb` trong Command Window. Khi xuất hiện `Nhap cong COM cua STM32`, gõ riêng `COM4` hoặc tên thực tế **không có dấu nháy**, nhấn Enter.
+2. Nháy đúp **run_stm32_fir_usb.m** trong Current Folder, bấm **Run** (F5) rồi nhìn vào **Command Window**. Khi xuất hiện `Nhap cong COM cua STM32`, gõ riêng `COM4` hoặc tên thực tế **không có dấu nháy**, nhấn Enter.
 3. Theo dõi tiến độ tới `Da xu ly 8000/8000 mau.` và dòng `Sai so RMS so voi MATLAB`. PC gửi 125 yêu cầu FIR1, mỗi yêu cầu 64 mẫu, chờ đủ OUT1 rồi mới gửi tiếp. LED đảo trạng thái theo gói.
-4. Chỉ khi script kết thúc thành công, lưu hình đang hiển thị và chạy kiểm tra dưới đây. Nếu có lỗi, không dùng CSV của lần trước để kết luận lần này đạt.
+4. Sau khi B3 báo đủ 8.000 mẫu, dán cả khối sau vào **Command Window** rồi nhấn Enter. Khối này đọc CSV vừa lưu, kiểm tra sai số rồi **vẽ lại hình 06** trong cửa sổ riêng. Nếu đã đóng hình hoặc thấy Figure trắng, chỉ cần chạy lại khối này tại `TTVT/Matlab`. Không cần kết nối bo. Nếu B3 báo lỗi, kiểm tra thời điểm của CSV vì có thể đó là dữ liệu cũ.
 
 ```matlab
 clear cleanupSerial serial
-exportgraphics(gcf,"simulation_output/06_doi_chieu_MATLAB_STM32.png","Resolution",180)
-T0 = readtable("simulation_output/stm32_usb_results.csv");
+csv06 = fullfile(pwd,"simulation_output","stm32_usb_results.csv");
+info06 = dir(csv06);
+assert(~isempty(info06),"Khong tim thay CSV. Kiem tra Current Folder va B3.")
+fprintf("Thoi diem luu CSV: %s\n",info06.date)
+T0 = readtable(csv06);
 assert(height(T0)==8000 && isequal(T0.Sample,(0:7999)'))
 e = T0.STM32_Output - T0.MATLAB_Output;
 rmse0 = sqrt(mean(e.^2));
 [peak0,idx0] = max(abs(e));
-disp([rmse0 peak0 idx0-1])
+fprintf("RMSE = %.9g | MaxAbs = %.9g | n = %d\n",rmse0,peak0,idx0-1)
 assert(all(isfinite(e)) && rmse0<1e-4)
 disp(T0([1 65 101],:))
+t06 = T0.Sample * (1000/8000);
+show06 = t06 <= 40;
+fig06 = figure("Name","06 - MATLAB va STM32","Color","w","Position",[100 100 1050 560]);
+ax06 = axes("Parent",fig06);
+plot(ax06,t06(show06),T0.Input_xAdc(show06),"Color",[0.65 0.65 0.65])
+hold(ax06,"on")
+plot(ax06,t06(show06),T0.STM32_Output(show06),"b","LineWidth",1.7)
+plot(ax06,t06(show06),T0.MATLAB_Output(show06),"k--","LineWidth",1)
+grid(ax06,"on")
+xlabel(ax06,"Thoi gian (ms)")
+ylabel(ax06,"Bien do")
+title(ax06,"Doi chieu FIR: MATLAB va STM32")
+legend(ax06,"Dau vao ADC","STM32 FIR","MATLAB filter","Location","best")
+drawnow
+png06 = fullfile(pwd,"simulation_output","ket_qua_goc","06_doi_chieu_MATLAB_STM32.png");
+exportgraphics(ax06,png06,"Resolution",180,"BackgroundColor","white")
+disp(png06)
 ```
+
+Bạn sẽ thấy ba đường trong 40 ms đầu. Đường đen nét đứt gần như trùng đường xanh. Nếu muốn xem hình đã lưu, gõ `winopen(png06)`. Việc in `0.0000` ở định dạng ngắn trước đây có thể che mất sai số nhỏ, nên khối này dùng `fprintf`.
 
 Mục tiêu là đủ 8.000/8.000 mẫu, không có lỗi header/sequence/count và RMSE dưới 0,0001. [Bản ghi tham chiếu](../KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv) đạt khoảng 0,0000288029. Ba mẫu n = 0, 64, 100 có đầu ra tương ứng 0,0001, 0,4971 và 0,2834. So sánh hai đầu ra cùng chỉ số. Chỉ bù trễ 25 mẫu khi đối chiếu với tín hiệu sạch.
 
+<a id="phantich"></a>
+
+### B3.1. Vẽ lại kết quả STM32 từ bản ghi đã lưu
+
+1. Nếu vừa đo xong, chạy hết khối cuối B3 để lưu **hình 06** trước khi mở thêm hình. Nếu đã có cặp `simulation_results.mat` và `stm32_usb_results.csv` trong `simulation_output`, có thể làm riêng B3.1 bất cứ lúc nào. Không cần mở COM, nạp firmware hay chạy lại B2.
+2. Trong `TTVT/Matlab`, mở [analyze_stm32_results.m](../TTVT/Matlab/analyze_stm32_results.m), nhấn **Run** hoặc **F5**. Cũng có thể gõ `analyze_stm32_results` trong Command Window. Hàm chạy độc lập và giữ các biến B3 để dùng ở B4.
+3. Kiểm tra thời điểm lưu CSV in trên màn hình. Nếu CSV cũ hơn MAT, hàm cảnh báo và chỉ tiếp tục khi mã ADC, tín hiệu đầu vào và đầu ra MATLAB khớp. Dữ liệu khớp vẫn có thể là bản ghi của lần đo trước. Muốn lấy số đo mới, chạy B3 rồi B3.1. Nếu hai tệp lệch nhau, khôi phục đúng cặp cùng lần chạy hoặc làm lại B3.
+4. Mở `simulation_output/analysis_stm32`. Mỗi lần chạy sẽ thay 7 PNG và `metrics.csv` trong thư mục này. Hình 01–06 và hai tệp đầu vào được giữ nguyên.
+
+**Đọc từ trên xuống trong cùng một Figure.** Khung trên phân tích đầu ra STM32 (cam) trước khi xem kết quả mô phỏng. Khung dưới đưa MATLAB vào đối chiếu. Hai đường gần trùng nhau là bình thường. Muốn thấy độ lệch nhỏ, xem khung dưới của hình 10.
+
+| Hình | Trên · Riêng STM32 | Dưới · Đối chiếu với MATLAB |
+|---|---|---|
+| 07 · Dạng sóng | Đầu vào ADC, tín hiệu sạch và đầu ra STM32 trong 40 ms đầu | Hai đầu ra cùng bù trễ 25 mẫu để khớp trục thời gian phía trên |
+| 08 · Phổ FFT | So phổ trước và sau lọc tại 250, 600 và 2.000 Hz | Phổ hai đầu ra tính cùng cách với hình 03, dùng FFT một phía trên 8.000 mẫu, không nhân cửa sổ Hann |
+| 09 · SNR | SNR đầu vào và sau khi qua STM32 | SNR hai đầu ra và độ chênh tính bằng dB |
+| 10 · Sai số | Đầu ra STM32 đã bù trễ trừ tín hiệu sạch | STM32 trừ MATLAB cùng chỉ số, khoanh tròn sai số tuyệt đối lớn nhất |
+| 11 · Histogram | Phân bố sai lệch với tín hiệu sạch | Phân bố sai số giữa hai cách tính FIR |
+| 12 · Đáp ứng tần số | Độ lợi của mô hình FIR ước lượng từ bản ghi | So với đáp ứng biên độ thiết kế ở hình 02 |
+| 13 · Hệ số | 51 hệ số ước lượng từ đầu vào và đầu ra của bo | So từng hệ số với hình 04 và ghi độ lệch lớn nhất |
+
+**Cách hiểu số liệu**
+
+- Hình 09 dùng cùng quy ước với B2, bỏ 51 mẫu đầu và dùng tín hiệu sạch đi qua FIR lý tưởng của mô hình làm chuẩn đầu ra. Không cần lấy đầu ra MATLAB có nhiễu để tính SNR của STM32.
+- Hình 10–11 phía trên giữ 7.950 mẫu sau khi loại phần quá độ và bù trễ. Sai lệch này gồm cả nhiễu còn lại và biến dạng tín hiệu. Phía dưới so đủ 8.000 mẫu, không dịch trễ. Hai khung có thang sai số khác nhau.
+- Hình 12–13 **ước lượng** bằng bình phương tối thiểu, giả sử FIR có 51 hệ số. Hàm dùng dữ liệu vào và ra trong 6.000 mẫu đầu, bỏ 50 mẫu chưa đủ lịch sử và giữ 2.000 mẫu cuối để kiểm tra dự đoán. Xem RMSE dự đoán trong Command Window. Đây là mô hình suy ra từ bản ghi, không phải hệ số đọc từ Flash hay phép đo bằng xung thử. Làm tròn đầu ra có thể ảnh hưởng rõ ở các điểm suy hao sâu.
+
+Trong `metrics.csv`, kiểm tra `Samples = 8000` và `PassRMSE = 1` khi RMSE dưới 0,0001. `CSVModified` là ngày sửa tệp CSV. Nếu chỉ phân tích ngoại tuyến, có thể dừng tại đây. B4 cần các biến được tạo khi thực hiện B3.
+
 <a id="luugoc"></a>
 
-### B4. Đọc sáu hình và lưu riêng kết quả phiên bản cũ
+### B4. Đọc sáu hình gốc và lưu kết quả phiên bản cũ
 
-1. Mở các hình theo thứ tự bên dưới. Ghi lại số liệu từ lần chạy của bạn. Nếu hình 06 không phải đồ thị so sánh, chọn đúng cửa sổ MATLAB có tiêu đề `Doi chieu FIR: MATLAB va STM32` rồi chạy lại dòng `exportgraphics` ở B3.
+1. Mở các hình theo thứ tự bên dưới. Ghi lại số liệu từ lần chạy của bạn. Nếu hình 06 trắng, chạy lại toàn bộ khối ở B3 bước 4.
 2. Đối chiếu tín hiệu sạch với tín hiệu sau lọc đã bù trễ ở hình 01. Ở hình 06, so hai đầu ra FIR cùng chỉ số. Zoom vào đoạn đầu để thấy thời gian khởi động. Xem thêm [giải thích từng hình](02_Ban_chat_FIR.md) và [truy vết từng mẫu](05_Truy_vet_mau_thuc_nghiem.md).
 
 | Hình | Câu hỏi cần trả lời khi trình bày |
@@ -180,19 +281,22 @@ Mục tiêu là đủ 8.000/8.000 mẫu, không có lỗi header/sequence/count 
 | 05 · SNR | SNR trước và sau lọc là bao nhiêu? |
 | 06 · Thực nghiệm | Đường STM32 có trùng sát đường MATLAB và RMSE có đạt không? |
 
-3. Chạy khối dưới tại `TTVT/Matlab` sau khi B3 hoàn tất. MATLAB tạo thư mục `practice_runs/goc_yyyyMMdd_HHmmss`. Trong đó, thư mục `simulation_output` chỉ chứa **11 tệp kết quả gốc** gồm 6 PNG, 3 CSV, 1 MAT và 1 header. Hai script và thông tin lần chạy được lưu ở cấp trên. Nếu máy đã có các kết quả thí nghiệm khác từ trước, chúng không được sao chép vào bản gốc này.
+3. Chạy khối dưới tại `TTVT/Matlab` sau khi B3 hoàn tất. MATLAB tạo thư mục `practice_runs/goc_yyyyMMdd_HHmmss`. Bản lưu giữ nguyên cấu trúc của 11 tệp. MAT và CSV thực nghiệm nằm ngay trong `simulation_output`, còn 9 tệp phụ ở `simulation_output/ket_qua_goc`. Hai script gốc, hai hàm phân tích và thông tin lần chạy được lưu ở cấp trên. Để lưu cả hình 07–13, chạy B3.1 ngay sau B3 và làm bước 6 bên dưới. Nếu máy đã có các kết quả thí nghiệm khác từ trước, chúng không được sao chép vào bản gốc này.
 
 ```matlab
-src = fullfile(pwd,"simulation_output");
+src = fullfile(pwd,"simulation_output","ket_qua_goc");
 base = fullfile(pwd,"practice_runs","goc_"+string(datetime("now","Format","yyyyMMdd_HHmmss")));
 assert(~isfolder(base))
-target = fullfile(base,"simulation_output");
+target = fullfile(base,"simulation_output","ket_qua_goc");
 mkdir(target)
 names = ["01_tin_hieu_thoi_gian.png","02_dap_ung_tan_so.png", ...
     "03_pho_tin_hieu.png","04_he_so_FIR.png","05_so_sanh_SNR.png", ...
     "06_doi_chieu_MATLAB_STM32.png","fir_coefficients.csv", ...
-    "simulation_metrics.csv","stm32_usb_results.csv", ...
-    "simulation_results.mat","fir_coefficients.h"];
+    "simulation_metrics.csv","fir_coefficients.h"];
+for file = ["simulation_results.mat","stm32_usb_results.csv"]
+    [ok,msg] = copyfile(fullfile(fileparts(src),file),fullfile(fileparts(target),file));
+    assert(ok,"%s",msg)
+end
 assert(all(isfile(fullfile(src,names))))
 for file = names
     [ok,msg] = copyfile(fullfile(src,file),fullfile(target,file));
@@ -201,11 +305,27 @@ end
 assert(all(isfile(fullfile(target,names))))
 copyfile("Thongtinvotuyen.m",base)
 copyfile("run_stm32_fir_usb.m",base)
+copyfile("analyze_matlab_results.m",base)
+copyfile("analyze_stm32_results.m",base)
 save(fullfile(base,"kiem_tra_goc.mat"),"rmse0","peak0","idx0","portName")
 disp(base)
 ```
 
 4. Mở đường dẫn vừa in trong File Explorer. Ghi lại tên thư mục `goc_...`. Nếu muốn nộp riêng phiên bản cũ, dùng chính bản lưu này. Vị trí lỗi lớn nhất lưu trong `idx0` theo chỉ số MATLAB, trừ 1 để ra số mẫu n.
+
+5. Nếu đã chạy B2.1 cho đúng lượt này, sao lưu bộ hình MATLAB. Bỏ qua nếu chưa chạy.
+
+```matlab
+[ok,msg] = copyfile(fullfile(fileparts(src),"analysis_matlab"),fullfile(fileparts(target),"analysis_matlab"));
+assert(ok,"%s",msg)
+```
+
+6. Nếu vừa chạy B3.1 cho lượt này, sao lưu riêng 7 hình và bảng chỉ số trong `simulation_output/analysis_stm32` của bản lưu. Bỏ qua nếu chưa chạy B3.1 để tránh lấy nhầm hình của lượt trước.
+
+```matlab
+[ok,msg] = copyfile(fullfile(fileparts(src),"analysis_stm32"),fullfile(fileparts(target),"analysis_stm32"));
+assert(ok,"%s",msg)
+```
 
 ### B5. Kiểm tra lần cuối và kết thúc buổi thực hành cũ
 
@@ -221,6 +341,8 @@ disp(base)
 <a id="moi"></a>
 
 ## PHẦN II · Bổ sung và thực hành 5 hướng mở rộng sau khi đã có kết quả gốc
+
+> **Đã có [thư mục mở rộng chuẩn bị sẵn](../THUC_HANH_MO_RONG/README.md).** Sau B5, hãy mở hướng dẫn đó để dùng ngay. Các bước bên dưới dành cho trường hợp muốn tạo thêm một bản làm việc riêng.
 
 ### M0.1. Phân biệt những gì giữ lại và những gì bổ sung
 
@@ -239,15 +361,15 @@ Số 1–5 theo bảng ưu tiên trong [ghi chú mở rộng](Ghi_chu_mo_rong_FI
 
 | Tệp bổ sung | Vai trò |
 |---|---|
-| [compare_filters.m](../TTVT/Matlab/compare_filters.m) | So sánh các thiết kế trên PC |
-| [fir_extension_run.m](../TTVT/Matlab/fir_extension_run.m) | Hàm dùng chung để xử lý dữ liệu và truyền nhận, không bấm Run riêng |
-| [test_doppler_impact.m](../TTVT/Matlab/test_doppler_impact.m) | Tạo và kiểm tra 11 mức dịch tần |
-| [test_bpsk_ber_stm32.m](../TTVT/Matlab/test_bpsk_ber_stm32.m) | Thử BPSK và đếm lỗi bit |
+| [compare_filters.m](../THUC_HANH_MO_RONG/Matlab/compare_filters.m) | So sánh các thiết kế trên PC |
+| [fir_extension_run.m](../THUC_HANH_MO_RONG/Matlab/fir_extension_run.m) | Hàm dùng chung để xử lý dữ liệu và truyền nhận, không bấm Run riêng |
+| [test_doppler_impact.m](../THUC_HANH_MO_RONG/Matlab/test_doppler_impact.m) | Tạo và kiểm tra 11 mức dịch tần |
+| [test_bpsk_ber_stm32.m](../THUC_HANH_MO_RONG/Matlab/test_bpsk_ber_stm32.m) | Thử BPSK và đếm lỗi bit |
 
 ### M0.2. Mở buổi mới và tạo bản làm việc riêng
 
 1. Mở MATLAB. Chạy khối dưới **một lần khi bắt đầu đợt mở rộng**. Trong hộp chọn thư mục, chọn đúng thư mục `goc_...` đã ghi ở B4, không chọn thư mục con `simulation_output`.
-2. Lệnh kiểm tra lại kết quả gốc trước khi tạo `practice_runs/mo_rong_...`. Thư mục gốc được giữ nguyên. Mọi tệp mới của các bài 1–5 sẽ nằm trong bản làm việc mới.
+2. Lệnh kiểm tra lại kết quả gốc trước khi tạo `THUC_HANH_MO_RONG/mo_rong_...`. Thư mục gốc được giữ nguyên. Mọi tệp mới của các bài 1–5 sẽ nằm trong bản làm việc mới.
 
 ```matlab
 project = "E:\Project\Thông tin vô tuyến\TTVT\Matlab";
@@ -256,6 +378,13 @@ chosen = uigetdir(fullfile(project,"practice_runs"),'Chon thu muc goc_... da luu
 assert(~isequal(chosen,0),"Chua chon ban goc")
 base = string(chosen);
 src = fullfile(base,"simulation_output");
+aux = src;
+if isfolder(fullfile(src,"ket_qua_goc"))
+    aux = fullfile(src,"ket_qua_goc");
+    if ~isfile(fullfile(src,"simulation_results.mat")) && ~isfile(fullfile(src,"stm32_usb_results.csv"))
+        src = aux;  % Ban luu cu co ca 11 tep trong ket_qua_goc
+    end
+end
 assert(isfile(fullfile(base,"kiem_tra_goc.mat")))
 T0 = readtable(fullfile(src,"stm32_usb_results.csv"));
 assert(isequal(T0.Sample,(0:7999)'))
@@ -265,13 +394,22 @@ assert(S.fs==8000 && S.fc==1000 && numel(S.b)==51)
 assert(abs(S.voltsPerSignalUnit-0.777941577874)<1e-10)
 assert(isequal(double(S.adcCode(:)),double(T0.ADC_Code)))
 assert(max(abs(S.y(:)-T0.MATLAB_Output))<1e-10)
-work = fullfile(project,"practice_runs","mo_rong_"+string(datetime("now","Format","yyyyMMdd_HHmmss")));
+work = fullfile(fileparts(fileparts(project)),"THUC_HANH_MO_RONG","mo_rong_"+string(datetime("now","Format","yyyyMMdd_HHmmss")));
 assert(~isfolder(work))
 mkdir(work)
-[ok,msg] = copyfile(src,fullfile(work,"simulation_output"));
-assert(ok,"%s",msg)
+destData = fullfile(work,"simulation_output");
+if ~isfolder(destData), mkdir(destData); end
+for file = ["simulation_results.mat","stm32_usb_results.csv","fir_coefficients.h", ...
+        "fir_coefficients.csv","simulation_metrics.csv","01_tin_hieu_thoi_gian.png", ...
+        "02_dap_ung_tan_so.png","03_pho_tin_hieu.png","04_he_so_FIR.png", ...
+        "05_so_sanh_SNR.png","06_doi_chieu_MATLAB_STM32.png"]
+    origin = aux;
+    if ismember(file,["simulation_results.mat","stm32_usb_results.csv"]), origin = src; end
+    [ok,msg] = copyfile(fullfile(origin,file),fullfile(destData,file));
+    assert(ok,"%s",msg)
+end
 for file = ["compare_filters.m","fir_extension_run.m","test_doppler_impact.m","test_bpsk_ber_stm32.m"]
-    [ok,msg] = copyfile(fullfile(project,file),fullfile(work,file));
+    [ok,msg] = copyfile(fullfile(fileparts(fileparts(project)),"THUC_HANH_MO_RONG","Matlab",file),fullfile(work,file));
     assert(ok,"%s",msg)
 end
 save(fullfile(work,"nguon_du_lieu.mat"),"base")
@@ -289,7 +427,7 @@ which test_bpsk_ber_stm32
 
 ### M0.3. Kiểm tra lại bo trước lượt HIL đầu tiên
 
-Có thể làm bài 1 và các bước mô phỏng khi chưa cắm bo. Khi muốn chạy HIL, nối dây theo A2, kiểm tra lại COM theo A3 rồi thực hiện A5. Nếu Flash vẫn giữ chương trình chuẩn ở B5, không cần nạp lại. Nếu bo đã chạy firmware khác, làm A4 và A5. PowerShell vẫn dùng đường dẫn gốc ở A3, còn MATLAB ở `mo_rong_...`.
+Có thể làm bài 1 và các bước mô phỏng khi chưa cắm bo. Khi muốn chạy HIL, nối dây theo A2, kiểm tra lại COM theo A3 rồi thực hiện A5. Nếu Flash vẫn giữ chương trình chuẩn ở B5, không cần nạp lại. Nếu bo đã chạy firmware khác, làm A4 và A5. Khi quay lại MATLAB, giữ thư mục `mo_rong_...`.
 
 ```matlab
 port = "COM4";   % thay bang cong thuc te
@@ -309,7 +447,7 @@ Các hàm mở rộng tự đóng cổng khi hàm kết thúc. Không truyền t
 
 **Câu hỏi thực hành** Hamming bậc 50 được chọn dựa trên tiêu chí nào?
 
-1. Mở [compare_filters.m](../TTVT/Matlab/compare_filters.m). Không thay hệ số trong firmware. Chạy các lệnh dưới đây.
+1. Mở [compare_filters.m](../THUC_HANH_MO_RONG/Matlab/compare_filters.m). Không thay hệ số trong firmware. Chạy các lệnh dưới đây.
 
 ```matlab
 T = compare_filters();
@@ -457,7 +595,7 @@ Nhóm B cho thấy SNR vẫn tăng dù bộ lọc đã làm giảm cả tín hi�
 
 ## Mở rộng 3 · Tác động của dịch tần Doppler
 
-1. Giữ bản UART chuẩn. Mở [test_doppler_impact.m](../TTVT/Matlab/test_doppler_impact.m). Chạy **không đối số** để mô phỏng trước. Hàm tái sử dụng chuỗi nhiễu trắng của bài gốc, giữ thang ADC và kiểm tra mã tại fd = 0.
+1. Giữ bản UART chuẩn. Mở [test_doppler_impact.m](../THUC_HANH_MO_RONG/Matlab/test_doppler_impact.m). Chạy **không đối số** để mô phỏng trước. Hàm tái sử dụng chuỗi nhiễu trắng của bài gốc, giữ thang ADC và kiểm tra mã tại fd = 0.
 
 ```matlab
 D = test_doppler_impact();
@@ -634,8 +772,8 @@ writetable(summaryBench,fullfile(folder,"summary.csv"))
 
 #### Bước 7. Khôi phục bản UART chuẩn trước khi sang bài 5
 
-1. Đóng mọi chương trình giữ COM. Trong PowerShell ở thư mục tạm chạy `Set-Location -LiteralPath $root`, rồi chạy lại khối **A3** để xác nhận đường dẫn BIN chuẩn và COM. Bước này dùng lại file gốc, không dùng `bench_soft.bin`.
-2. Vào bootloader và chạy **A4**, sau đó thực hiện **A5**. Phải verify thành công. Nếu dừng buổi thực hành ngay sau bài 4, vẫn nên khôi phục ở bước này.
+1. Đóng mọi chương trình giữ COM. Trong PowerShell ở thư mục tạm chạy `Set-Location -LiteralPath $root`, rồi chạy khối chuẩn bị trong **Phương án PowerShell ở cuối A4** để xác nhận đường dẫn BIN chuẩn và COM. Bước này dùng lại file gốc, không dùng `bench_soft.bin`.
+2. Vào bootloader theo bước 2 của A4 và chạy khối PowerShell thứ hai ở cuối A4, sau đó thực hiện **A5**. Phải verify thành công. Nếu dừng buổi thực hành ngay sau bài 4, vẫn nên khôi phục ở bước này.
 3. Trong MATLAB, giữ thư mục `mo_rong_...` và cổng `port` của M0.3. Chạy khối kiểm tra bên dưới. Lần này không có đối số thứ tư `true`.
 
 ```matlab
@@ -651,7 +789,7 @@ Nếu sai header từ gói thứ hai, kiểm tra đã nạp đúng `TTVT_UART.bi
 
 ## Mở rộng 5 · BPSK và tỷ lệ lỗi bit BER
 
-1. Mở [test_bpsk_ber_stm32.m](../TTVT/Matlab/test_bpsk_ber_stm32.m). Chạy mô phỏng trước. Script tạo 1.000 bit × 8 mẫu, ánh xạ ±0,16, thêm tone 2.000 Hz và nhiễu Gaussian rồi lượng tử hóa. Tại bit MATLAB thứ k, lấy mẫu `i = (k-1)*8 + 5` trước lọc và `i+25` sau lọc. Chỉ chấm bit 5–996 để tránh quá độ đầu và thiếu mẫu cuối.
+1. Mở [test_bpsk_ber_stm32.m](../THUC_HANH_MO_RONG/Matlab/test_bpsk_ber_stm32.m). Chạy mô phỏng trước. Script tạo 1.000 bit × 8 mẫu, ánh xạ ±0,16, thêm tone 2.000 Hz và nhiễu Gaussian rồi lượng tử hóa. Tại bit MATLAB thứ k, lấy mẫu `i = (k-1)*8 + 5` trước lọc và `i+25` sau lọc. Chỉ chấm bit 5–996 để tránh quá độ đầu và thiếu mẫu cuối.
 
 ```matlab
 B = test_bpsk_ber_stm32();
@@ -698,7 +836,7 @@ assert(ok,"%s",msg)
 disp(fullfile(pwd,dest))
 ```
 
-Ghi kèm tên COM, ngày, phiên bản MATLAB, clock, firmware từng phần và các bài chưa chạy. Bản `hoan_tat_...` nằm cạnh `goc_...` và `mo_rong_...`, gồm cả script Monte Carlo nếu bạn đã lưu nó vào thư mục làm việc. Không điền NaN thành 0.
+Ghi kèm tên COM, ngày, phiên bản MATLAB, clock, firmware từng phần và các bài chưa chạy. Bản `hoan_tat_...` nằm cạnh `mo_rong_...`, gồm cả script Monte Carlo nếu bạn đã lưu nó vào thư mục làm việc. Không điền NaN thành 0.
 
 ### C2. Phiếu hoàn thành
 
@@ -727,5 +865,5 @@ Ghi kèm tên COM, ngày, phiên bản MATLAB, clock, firmware từng phần và
 | Sai lặp lại mỗi 64 mẫu | Kiểm tra lịch sử có bị xóa ở ranh giới gói hay không |
 | Máy báo không có biến port hoặc S | Mở lại thư mục `mo_rong_...` đã tạo ở M0.2 rồi chạy M0.3 với firmware chuẩn |
 | Thấy NaN ở cột chip | Hàm vừa chạy không có đối số COM hoặc bảng HIL chưa chạy đủ |
-| Chỉ có máy tính, chưa cắm bo | Ở Phần I chỉ có thể làm B1–B2 trên PC. Sau khi đã có bản gốc đạt, có thể làm riêng phần mô phỏng 1, 2, 3, 5 ở Phần II |
+| Chỉ có máy tính, chưa cắm bo | Ở Phần I có thể làm B1–B2.1 trên PC và B3.1 nếu đã có bản ghi tương ứng. Sau khi đã có bản gốc đạt, có thể làm riêng phần mô phỏng 1, 2, 3, 5 ở Phần II |
 

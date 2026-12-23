@@ -172,7 +172,7 @@ Mỗi tham số đều mang một ý nghĩa toán học rõ ràng:
 | `"scale"` | Chuẩn hóa tổng `= 1` | Nhân toàn bộ mảng `b` sao cho $\sum_{k=0}^{50} h[k] = 1.0000$. Nhờ vậy tín hiệu DC/tần số thấp đi qua giữ nguyên biên độ (`0 dB`), không bị phóng đại hay thu nhỏ. |
 
 ### 2.3. Tính đối xứng, Pha tuyến tính & Độ trễ nhóm (`25 mẫu = 3.125 ms`)
-Nhìn vào [fir_coefficients.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/simulation_output/fir_coefficients.csv), bạn sẽ thấy mảng 51 số **đối xứng gương hoàn hảo** qua tâm `k = 25`:
+Nhìn vào [fir_coefficients.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.csv), bạn sẽ thấy mảng 51 số **đối xứng gương hoàn hảo** qua tâm `k = 25`:
 - `h[0] = h[50] = 0.0007208276`
 - `h[24] = h[26] = 0.2244415570`
 - Đỉnh tâm `h[25] = 0.2501994237`
@@ -195,13 +195,13 @@ Nhìn vào [fir_coefficients.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%
 
 ### 2.5. Cách đọc 5 biểu đồ mô phỏng thật của project
 
-| Biểu đồ thật trong `TTVT/Matlab/simulation_output/` | Nhìn vào hình này cần thấy điều gì? |
+| Biểu đồ thật trong `TTVT/Matlab/simulation_output/ket_qua_goc/` | Nhìn vào hình này cần thấy điều gì? |
 | :--- | :--- |
-| ![Dạng sóng thời gian](TTVT/Matlab/simulation_output/01_tin_hieu_thoi_gian.png) | **Hình 1 (`01_tin_hieu_thoi_gian.png`)**: Đường xám (`xAdc`) răng cưa dày đặc vì dính nhiễu `2000 Hz` + nhiễu trắng. Đường xanh (`Sau FIR`, đã bù trễ 25 mẫu) trơn tru và bám sát đường nét đứt đen (`desired` — tín hiệu sạch gốc). |
-| ![Đáp ứng tần số](TTVT/Matlab/simulation_output/02_dap_ung_tan_so.png) | **Hình 2 (`02_dap_ung_tan_so.png`)**: Đồ thị trên (`|H(f)|`) gần bằng `1` ở `0..800 Hz` rồi rơi nhanh quanh `fc = 1000 Hz`. Đồ thị giữa (dB) cho thấy từ `1200 Hz` trở đi suy hao dưới `-29.76 dB` (gợn dải thông chỉ `0.314 dB p-p`). Đồ thị dưới là đường thẳng tắp $\rightarrow$ **pha tuyến tính**. |
-| ![Phổ tín hiệu](TTVT/Matlab/simulation_output/03_pho_tin_hieu.png) | **Hình 3 (`03_pho_tin_hieu.png`)**: Đường xám (trước lọc) có 3 đỉnh nhọn ở `250 Hz`, `600 Hz` và đỉnh nhiễu cực cao ở **`2000 Hz`**. Sau lọc (đường xanh), 2 đỉnh `250 Hz` & `600 Hz` giữ nguyên, còn đỉnh `2000 Hz` bị dìm xuống hơn **`60.95 dB`**, nền nhiễu trắng dải cao cũng tụt sâu. |
-| ![Hệ số FIR](TTVT/Matlab/simulation_output/04_he_so_FIR.png) | **Hình 4 (`04_he_so_FIR.png`)**: Hình ảnh trực quan của 51 hệ số `h[0]..h[50]`: dạng hàm $\text{sinc}$ nhân cửa sổ Hamming, đối xứng qua `k = 25` (`h[25] = 0.2502`). Đây chính là 51 con số được xuất sang `fir_coefficients.h`. |
-| ![So sánh SNR](TTVT/Matlab/simulation_output/05_so_sanh_SNR.png) | **Hình 5 (`05_so_sanh_SNR.png`)**: Tỉ số Tín hiệu/Nhiễu tăng vọt từ **`4.54 dB`** lên **`20.54 dB`** (**cải thiện `+16.01 dB`**, tương đương công suất nhiễu giảm ~40 lần). |
+| ![Dạng sóng thời gian](TTVT/Matlab/simulation_output/ket_qua_goc/01_tin_hieu_thoi_gian.png) | **Hình 1 (`01_tin_hieu_thoi_gian.png`)**: Đường xám (`xAdc`) răng cưa dày đặc vì dính nhiễu `2000 Hz` + nhiễu trắng. Đường xanh (`Sau FIR`, đã bù trễ 25 mẫu) trơn tru và bám sát đường nét đứt đen (`desired` — tín hiệu sạch gốc). |
+| ![Đáp ứng tần số](TTVT/Matlab/simulation_output/ket_qua_goc/02_dap_ung_tan_so.png) | **Hình 2 (`02_dap_ung_tan_so.png`)**: Đồ thị trên (`|H(f)|`) gần bằng `1` ở `0..800 Hz` rồi rơi nhanh quanh `fc = 1000 Hz`. Đồ thị giữa (dB) cho thấy từ `1200 Hz` trở đi suy hao dưới `-29.76 dB` (gợn dải thông chỉ `0.314 dB p-p`). Đồ thị dưới là đường thẳng tắp $\rightarrow$ **pha tuyến tính**. |
+| ![Phổ tín hiệu](TTVT/Matlab/simulation_output/ket_qua_goc/03_pho_tin_hieu.png) | **Hình 3 (`03_pho_tin_hieu.png`)**: Đường xám (trước lọc) có 3 đỉnh nhọn ở `250 Hz`, `600 Hz` và đỉnh nhiễu cực cao ở **`2000 Hz`**. Sau lọc (đường xanh), 2 đỉnh `250 Hz` & `600 Hz` giữ nguyên, còn đỉnh `2000 Hz` bị dìm xuống hơn **`60.95 dB`**, nền nhiễu trắng dải cao cũng tụt sâu. |
+| ![Hệ số FIR](TTVT/Matlab/simulation_output/ket_qua_goc/04_he_so_FIR.png) | **Hình 4 (`04_he_so_FIR.png`)**: Hình ảnh trực quan của 51 hệ số `h[0]..h[50]`: dạng hàm $\text{sinc}$ nhân cửa sổ Hamming, đối xứng qua `k = 25` (`h[25] = 0.2502`). Đây chính là 51 con số được xuất sang `fir_coefficients.h`. |
+| ![So sánh SNR](TTVT/Matlab/simulation_output/ket_qua_goc/05_so_sanh_SNR.png) | **Hình 5 (`05_so_sanh_SNR.png`)**: Tỉ số Tín hiệu/Nhiễu tăng vọt từ **`4.54 dB`** lên **`20.54 dB`** (**cải thiện `+16.01 dB`**, tương đương công suất nhiễu giảm ~40 lần). |
 
 ---
 
@@ -302,7 +302,7 @@ Mức nghỉ (1) | Start(0) | b0 b1 b2 b3 b4 b5 b6 b7 (8 bit dữ liệu) | Stop
 
 ## Chương 4 — Bản chất Code Firmware C (`main_uart.c`) & Năng lực Thời gian thực
 
-Toàn bộ firmware chạy thực tế nằm gọn trong [main_uart.c](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) (`5,548 bytes` khi biên dịch ra `.bin`), sử dụng đúng 51 hệ số từ [fir_coefficients.h](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/simulation_output/fir_coefficients.h).
+Toàn bộ firmware chạy thực tế nằm gọn trong [main_uart.c](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) (`5,548 bytes` khi biên dịch ra `.bin`), sử dụng đúng 51 hệ số từ [fir_coefficients.h](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.h).
 
 ### 4.1. Tại sao phải quy đổi ADC 12-bit (`0..4095`) & khử offset `1.65 V`?
 Hãy tưởng tượng bộ **ADC của STM32 giống như một chiếc thước chỉ đo được từ `0 V` đến `3.3 V`** (không đo được điện áp âm!), và đổi điện áp đó thành các nấc số nguyên từ `0` đến `4095` ($2^{12} - 1$).
@@ -477,7 +477,7 @@ responseBuffer[outIndex++] = (uint8_t)(((uint32_t)scaled >> 24) & 0xFFU); // Byt
 
 ## Chương 5 — Truy vết Dòng đời Mẫu tín hiệu bằng SỐ THẬT
 
-Để không còn cảm giác mơ hồ, ta hãy truy vết **số thật 100%** lấy trực tiếp từ file kết quả thực nghiệm [stm32_usb_results.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv) và [fir_coefficients.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/simulation_output/fir_coefficients.csv).
+Để không còn cảm giác mơ hồ, ta hãy truy vết **số thật 100%** lấy trực tiếp từ file kết quả thực nghiệm [stm32_usb_results.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv) và [fir_coefficients.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.csv).
 
 ### 5.1. Truy vết Mẫu khởi đầu `n = 0` (`t = 0 ms`, gói `seq = 0`)
 1. **MATLAB lấy mẫu từ `simulation_results.mat`**:
