@@ -186,6 +186,7 @@ bands = [100 800 1200 3500; 800 999 1200 3500; 100 800 100 1000];
 labels = ["A","B","C"];
 group = repelem(labels(:),N);
 codes = zeros(8000,3*N,'uint16');
+cleanFiltered = zeros(size(codes));
 M = nan(3*N,7);
 P = @(u) mean(u(52:end).^2);
 for r = 1:3*N
@@ -206,6 +207,7 @@ for r = 1:3*N
     codes(:,r) = uint16(round(min(3.3,max(0,v))*4095/3.3));
     x = (double(codes(:,r))*3.3/4095-1.65)/g;
     yd = filter(S.b,1,d);
+    cleanFiltered(:,r) = yd;
     y = filter(S.b,1,x);
     si = 10*log10(P(d)/P(x-d));
     so = 10*log10(P(yd)/P(y-yd));
@@ -217,7 +219,7 @@ R.Group = group;
 out = fullfile("simulation_output","extensions","monte_carlo");
 if ~isfolder(out), mkdir(out); end
 writetable(R,fullfile(out,"sim.csv"))
-save(fullfile(out,"inputs.mat"),"R","codes","bands","N","S")
+save(fullfile(out,"inputs.mat"),"R","codes","bands","N","S","cleanFiltered")
 for name = labels
     rows = R.Group==name & R.Clipped==0;
     gain = R.Gain_dB(rows);
@@ -242,34 +244,22 @@ exportgraphics(gcf,fullfile(out,"monte_carlo.png"))
 
 ### 2.3. Phát lại 15 lượt trên chip chuẩn
 
-Chạy M0.3 nếu vừa mở MATLAB. Chạy `practice_monte_carlo_hil` hoặc khối dưới đây. Script chọn 5 lượt không clipping mỗi nhóm theo thứ tự tăng SNR, từ thấp nhất qua các vị trí gần 25%, 50%, 75% đến cao nhất. Mỗi cột của codes chứa đúng một bản ghi 8.000 mẫu. Không sinh nhiễu mới khi đối chiếu. Kết quả chọn có chủ đích này không đại diện cho tỷ lệ đạt của toàn bộ 300 lượt.
+Nếu dùng `inputs.mat` cũ, chạy lại `practice_monte_carlo` một lần để lưu tín hiệu sạch sau lọc. Chạy M0.3 để chọn cổng nếu chưa có biến `port`. Sau đó chạy [practice_monte_carlo_hil.m](Matlab/practice_monte_carlo_hil.m).
 
 ```matlab
-out = fullfile("simulation_output","extensions","monte_carlo");
-load(fullfile(out,"inputs.mat"),"R","codes","S")
-pick = [];
-for name = ["A","B","C"]
-    ids = find(R.Group==name & R.Clipped==0);
-    assert(numel(ids)>=5)
-    [~,ord] = sort(R.Gain_dB(ids));
-    pick = [pick; ids(ord(round(linspace(1,numel(ids),5))'))];
-end
-H = R(pick,:);
-H.Column = pick;
-H.RMSE = nan(height(H),1);
-H.MaxAbs = nan(height(H),1);
-for k = 1:height(H)
-    [ref,z] = fir_extension_run(codes(:,pick(k)),S.b,port);
-    assert(numel(z)==8000 && all(isfinite(z)))
-    H.RMSE(k) = sqrt(mean((z-ref).^2));
-    H.MaxAbs(k) = max(abs(z-ref));
-    writetable(H,fullfile(out,"hil.csv"))
-    fprintf("HIL %d/%d, seed %d, RMSE %.8g\n",k,height(H),H.Seed(k),H.RMSE(k))
-end
-assert(height(H)==15 && all(isfinite(H.RMSE)) && all(H.RMSE<1e-4))
+practice_monte_carlo_hil
+disp(H(:,["Group","Seed","SNRin","SNRout","SNRout_STM32_dB","DeltaSNR_dB","RMSE"]))
+winopen(fullfile(pwd,"simulation_output","extensions","monte_carlo"))
 ```
 
-Mỗi lần gọi hàm tự mở COM và bắt đầu sequence 0. Không reset chip bằng tay giữa các gói. Nếu bị gián đoạn, xem các dòng NaN trong `hil.csv` để biết lượt nào chưa đo, sửa lỗi COM rồi chạy lại khối 2.3. Lưu cả `inputs.mat`, `sim.csv`, `hil.csv` và hình trong `simulation_output/extensions/monte_carlo`.
+Script chọn 5 lượt không cắt đỉnh mỗi nhóm theo mức tăng SNR mô phỏng từ thấp đến cao, gần các phân vị 0%, 25%, 50%, 75% và 100%. Các nhãn A1–A5, B1–B5, C1–C5 theo thứ tự này. Kết quả của 15 lượt không đại diện cho tỷ lệ đạt của cả 300 lượt.
+
+Mỗi lượt tự mở COM và bắt đầu từ sequence 0. Không reset chip giữa các gói. Nếu gián đoạn sau khi đã đo một số lượt, xem `hil_partial.csv`. Khi hoàn tất, script cập nhật `hil.csv`, lưu 15 cột đầu ra STM32 trong `hil_outputs.mat` và xuất hai ảnh.
+
+- `hil_errors.png` thể hiện RMSE và MaxAbs trên 8.000 mẫu. Ngưỡng 10⁻⁴ chỉ áp dụng cho RMSE.
+- `hil_snr.png` so sánh SNR đầu vào, SNR đầu ra, mức tăng và chênh lệch SNR đầu ra (STM32 trừ MATLAB). Cả hai dùng mẫu 52–8.000 và cùng tín hiệu sạch đã lọc `yd`. Với đầu ra `z`, SNR bằng `10*log10(P(yd)/P(z-yd))`. Độ trễ FIR đã có trong `yd`.
+
+Chạy [plot_monte_carlo_hil](Matlab/plot_monte_carlo_hil.m) để xuất lại từ CSV mà không mở COM. CSV cũ chỉ đủ để vẽ đồ thị sai số.
 
 **Mốc kiểm tra mô phỏng MATLAB R2025a** với đoạn mã ở trên, N = 100, không có mẫu bị cắt đỉnh. Đây là kết quả chạy trên PC, chưa phải kết quả STM32.
 
@@ -311,9 +301,40 @@ disp(max(Dhw.RMSE_STM32_vs_MATLAB))
 
 ## Mở rộng 4 · Đếm chu kỳ bằng DWT và so hard-float với soft-float
 
-**Trình tự bắt buộc để không lẫn hai giao thức:** tạo bản sao → build hai bản → nạp hard và đo → nạp soft và đo → so sánh → nạp lại chuẩn và kiểm tra. Giữ MATLAB tại `THUC_HANH_MO_RONG/Matlab`. PowerShell sẽ tự chuyển sang thư mục build tạm. Chỉ các lệnh có `& $cli` mới nạp chip.
+### Cách nhanh với CubeProgrammer và MATLAB F5
+
+Đặt **Current Folder** tại `THUC_HANH_MO_RONG/Matlab`. Nếu đã có cả `bench_hard.csv` và `bench_soft.csv`, **chạy thẳng bước 5** để phân tích ngoại tuyến. Chỉ cần nạp lại khi muốn đo mới hoặc khi cần khôi phục bản chuẩn. Có sẵn [mã C có DWT](firmware_dwt/main_uart_dwt.c) và [hệ số dùng khi biên dịch](firmware_dwt/fir_coefficients.h).
+
+| Bước | Thao tác | Kiểm tra |
+|---|---|---|
+| 1 | Dùng CubeProgrammer nạp [bench_hard.bin](firmware_dwt/hard_float/bench_hard.bin) | Verify thành công, Disconnect, thả BOOT0 và nhấn NRST |
+| 2 | Mở [measure_dwt_hard.m](Matlab/measure_dwt_hard.m), nhấn F5, chọn COM của CP2102 | Đủ 125 khối và có `bench_hard.csv` mới |
+| 3 | Nạp [bench_soft.bin](firmware_dwt/soft_float/bench_soft.bin) như bước 1 | Verify, Disconnect và reset như trên |
+| 4 | Mở [measure_dwt_soft.m](Matlab/measure_dwt_soft.m), nhấn F5 và chọn COM | Đủ 125 khối và có `bench_soft.csv` mới |
+| 5 | Mở [analyze_dwt_results.m](Matlab/analyze_dwt_results.m) và nhấn F5 | Kiểm tra ngày của hai CSV, bảng, tỷ số tăng tốc và Figure 4 ô |
+| 6 | Nếu bo đang chạy bản đo, nạp lại [TTVT_UART.bin](firmware_uart_hse/TTVT_UART.bin) | Verify, Disconnect, thả BOOT0 và nhấn NRST. Chạy kiểm tra bên dưới |
+
+**Mỗi lần nạp sẽ ghi đè chương trình trên bo.** Dùng đúng Black Pill và sơ đồ 5 dây ở A2. Chỉ cấp nguồn từ Micro-USB của DevKit khi nối VIN–5V. Chọn UART, đúng COM, 115200, Even, 8 bit dữ liệu, 1 bit dừng. Giữ BOOT0, nhấn thả NRST, thả BOOT0, nhấn Connect. Xác nhận đúng chip trước khi chọn Erasing & Programming, duyệt tới BIN tương ứng, đặt `0x08000000`, bật Verify after programming và nhấn Start Programming. Đóng CubeProgrammer trước khi chạy MATLAB.
+
+**Chọn đúng bản khi đo.** Hard và soft đều trả 267 byte mỗi khối, không gửi tên firmware. Hai file F5 gán nhãn theo lựa chọn của bạn, không tự nhận dạng được bản đang chạy. Cửa sổ chọn COM có thể hủy bằng Cancel. Khi gặp lỗi khung, kiểm tra firmware, COM và reset trước khi thử lại.
+
+Kết quả nằm trong `Matlab/simulation_output/extensions/bench`. Hai lượt đo kiểm tra RMSE dưới 0,0001 rồi mới ghi CSV. Cột `RunRMSE` là sai số của cả lượt 8.000 mẫu, lặp lại cho 125 dòng. CSV cũ thiếu cột đó vẫn đọc được và bảng tổng hợp ghi NaN cho RMSE chưa lưu. Khi chạy phân tích, xem thời điểm hai tệp để tránh ghép nhầm lượt. Mỗi lần chạy, tệp sắp bị thay được sao lưu trong `bench/history/<thời điểm>`. Hình mới là `benchmark_dwt.png`, bảng mới là `summary.csv`. Sau khi đo lại, cần chạy bước 5 để cập nhật cả hai.
+
+**Kiểm tra khôi phục trong Command Window**. Đổi COM4 thành cổng thực tế. Lượt này dùng giao thức chuẩn 263 byte.
+
+```matlab
+port = "COM4";
+S = load("simulation_output/simulation_results.mat");
+[y,z] = fir_extension_run(S.adcCode,S.b,port);
+restoreRMSE = sqrt(mean((y-z).^2))
+assert(numel(z)==8000 && all(isfinite(z)) && restoreRMSE<1e-4)
+```
+
+Sau khi đạt, có thể chuyển thẳng sang [bài 5](#mr5). Các bước thủ công dưới đây dành cho trường hợp cần biên dịch lại hoặc tìm hiểu cách đo.
 
 **Phạm vi đo.** Bắt đầu sau khi dựng tiêu đề trả lời và kết thúc ngay sau vòng xử lý count mẫu. Số chu kỳ bao gồm giải mã ADC, FIR, nhân 10.000, làm tròn và xếp byte kết quả. Không tính chờ UART, gửi phản hồi, reset lịch sử hay dựng header. Đặt tên phép đo là “xử lý một khối 64 mẫu”. Muốn đo riêng FIR, tách sẵn 64 mã ra mảng đầu vào, chỉ đặt bộ đếm quanh vòng gọi `FIR_ProcessSample` và lưu kết quả vào mảng được dùng để đóng gói sau đó.
+
+### Cách thủ công khi cần biên dịch lại
 
 #### Bước 1. Tạo bản sao ASCII
 

@@ -38,12 +38,30 @@ sets = {1:4,[5 3 6],[3 7]};
 files = ["compare_windows","compare_orders","compare_fir_vs_iir_groupdelay"];
 for k=1:3
     fig=figure('Visible','off'); idx=sets{k};
+    closeFigure = onCleanup(@() close(fig));
     if k<=2
         plot(f,mag(:,idx)); ylim([-110 5]); ylabel('Gain (dB)'); xline(fc,'--');
     else
-        plot(fg,gd(:,idx)); ylabel('Group delay (samples)');
+        plot(fg,gd(:,idx),'LineWidth',2);
+
+        ylim([0 30]);
+
+        yticks(0:5:30);
+
+        ylabel('Group delay (samples)');
+
+        title('Group Delay: FIR Hamming vs IIR Butterworth');
     end
     xlabel('Frequency (Hz)'); grid on; legend(names(idx),'Location','best');
-    exportgraphics(fig,fullfile(out,files(k)+".png")); close(fig)
+    % Keep the Unicode project path out of the Windows PNG encoder.
+    tmp = [tempname '.png'];
+    removeTemp = onCleanup(@() deleteIfPresent(tmp));
+    exportgraphics(fig,tmp);
+    movefile(tmp,fullfile(out,files(k)+".png"));
+    clear removeTemp closeFigure
 end
+end
+
+function deleteIfPresent(path)
+if isfile(path), delete(path); end
 end
