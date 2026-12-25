@@ -1,5 +1,5 @@
 %% MO PHONG BO LOC FIR THONG THAP CHO STM32F411CEU6
-% MATLAB R2025b + Signal Processing Toolbox
+% MATLAB R2025a/R2025b + Signal Processing Toolbox
 % Tao tin hieu, thiet ke FIR, ve do thi, tinh chi so va xuat he so C.
 % Cac thong so ben duoi la vi du khoi dau, co the thay theo yeu cau thuc te.
 

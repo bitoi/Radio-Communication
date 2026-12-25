@@ -113,9 +113,9 @@ T([3 7],["Design","Delay250_samples","Delay600_samples","Tone2000_dB"])
 open('simulation_output/extensions/compare/filter_comparison_metrics.csv')
 ```
 
-3. **Đổi cửa sổ.** Mở `compare_windows.png` trong cùng thư mục CSV. Xem độ gợn 0–800 Hz (nhỏ hơn tốt hơn), mức suy hao nhỏ nhất từ 1.200 Hz (lớn hơn tốt hơn) và suy hao riêng tại 2.000 Hz. Búp phụ của cửa sổ và độ suy hao toàn bộ bộ lọc là hai đại lượng khác nhau.
+3. **Đổi cửa sổ.** Mở `compare_windows.png` trong cùng thư mục CSV. Xem độ gợn 0–800 Hz (nhỏ hơn tốt hơn), mức suy hao nhỏ nhất từ 1.200 Hz (lớn hơn tốt hơn) và suy hao riêng tại 2.000 Hz. Búp phụ của cửa sổ và độ suy hao toàn bộ bộ lọc là hai đại lượng khác nhau. **Lưu ý:** `StopMin_dB` đo cố định từ `f ≥ 1.200 Hz` khiến `Blackman50` (`21,17 dB`) thấp hơn `Rect50` (`23,32 dB`) do dải chuyển tiếp rộng hơn, dù tại `2.000 Hz` Blackman suy hao tới **`85,63 dB`** (so với `37,48 dB` của `Rect50`).
 4. **Đổi bậc.** Trên `compare_orders.png`, đối chiếu Hamming20/50/100. Số lượt nhân cộng mỗi mẫu là 21/51/101. Trễ nhóm tương ứng 1,25/3,125/6,25 ms. Đừng kết luận chỉ từ một tần số vì điểm triệt có thể dịch khi đổi bậc.
-5. **Đổi loại.** Xem `compare_fir_vs_iir_groupdelay.png` trong 0–800 Hz. So hai cột trễ ở 250 và 600 Hz. Với IIR, các cột dành riêng cho FIR để NaN. Cùng nhập 1.000 Hz vào `fir1` và `butter` không bảo đảm hai bộ lọc có cùng độ lợi tại mép hoặc đạt cùng đặc tả.
+5. **Đổi loại.** Xem `compare_fir_vs_iir_groupdelay.png` trong 0–800 Hz. So hai cột trễ ở 250 và 600 Hz. Với IIR, các cột dành riêng cho FIR để NaN. Cùng nhập 1.000 Hz vào `fir1` (`fc` ở **`−6 dB`**) và `butter` (`fc` ở **`−3 dB`**) không bảo đảm hai bộ lọc có cùng độ lợi tại mép hoặc đạt cùng đặc tả.
 6. **Tự kiểm tra.** Hamming50 phải cho khoảng 0,314 dB gợn, 29,76 dB suy hao tối thiểu, 60,95 dB tại 2.000 Hz và 25 mẫu trễ. Hàm bỏ 101 mẫu đầu cho mọi thiết kế để lấy cùng khoảng đánh giá. SNR có thể hơi khác script gốc bỏ 51 mẫu. Nếu số liệu khác lớn, kiểm tra MAT và kết quả `which compare_filters -all`.
 7. **Đối chiếu lần chạy mẫu.** Với bốn cửa sổ bậc 50, Hamming cho mức suy hao tối thiểu toàn dải chắn cao nhất (29,76 dB). Blackman đạt 85,63 dB riêng tại 2.000 Hz nhưng chỉ 21,17 dB ở điểm yếu nhất của dải chắn.
 8. **Viết kết luận.** Chọn trước ràng buộc, ví dụ trễ ≤ 3,2 ms và suy hao tại 2.000 Hz ≥ 50 dB. Lọc các dòng đạt, sau đó so dải chắn và chi phí. Nêu rõ đây là tiêu chí minh họa. Giữ bảng CSV và ba hình làm bằng chứng.
@@ -524,12 +524,13 @@ save('simulation_output/adc_capture_01.mat','a','x','y','ref','st')
 
 ## Phiếu đối chiếu trước khi đưa vào báo cáo
 
-| Hạng mục | Đã xác minh trên máy tính | Còn phải đo trên bo |
+| Hạng mục | Đã xác minh trên máy tính | Đã đo trên bo (`THUC_HANH_MO_RONG/Matlab/simulation_output/extensions/`) |
 |---|---|---|
-| So sánh thiết kế | [7 dòng CSV](THUC_HANH_MO_RONG/ket_qua_tham_khao/compare/filter_comparison_metrics.csv) và 3 hình MATLAB | Không bắt buộc |
-| Đo chu kỳ | Biên dịch hai bản thử hard và soft trong thư mục tạm | Nạp, lấy 125 lần đo mỗi bản, so RMSE và tải |
-| Dịch tần | 11 mốc mô phỏng, 2 hình và CSV | Đối chiếu 11 lượt HIL |
-| BPSK | 7 mức Eb/N0, 1 hình và CSV | Đếm lỗi và RMSE của STM32 |
-| ADC thực | Quy trình cấu hình và mã tham khảo | Sinh dự án mới, build, đo điện áp, nhịp, dữ liệu và lỗi |
+| So sánh thiết kế *(giữ — Phương án 1)* | 7 dòng CSV và 3 hình MATLAB | Không bắt buộc |
+| Monte Carlo *(giữ — Phương án 1)* | 300 lượt sim (`monte_carlo/sim.csv`) | **Đã đo:** 15 lượt HIL (`monte_carlo/hil.csv`, đạt RMSE < 10⁻⁴) |
+| Đo chu kỳ DWT *(giữ — Phương án 1)* | Biên dịch hard và soft | **Đã đo:** 125 khối mỗi bản (`bench/summary.csv`: hard `9,74 µs/mẫu`, soft `59,55 µs/mẫu`, nhanh gấp `6,12×`) |
+| Dịch tần Doppler *(không đưa vào báo cáo chính)* | 11 mốc sim, 2 hình và CSV | **Đã đo:** 11 lượt HIL (`doppler/hil/`) |
+| BPSK *(không đưa vào báo cáo chính)* | 7 mức Eb/N0, 1 hình và CSV | **Đã đo:** 7 lượt HIL (`bpsk/hil/`) |
+| ADC thực (`ADC1 + TIM3 + DMA`) | Quy trình cấu hình và mã tham khảo | **Chưa đo trên bo** (để ở mục Hướng phát triển) |
 
 Ghi lại ngày đo, phiên bản firmware, cấu hình clock, nguồn tín hiệu và đường dẫn kết quả. Không thay kết quả phần cứng chưa đo bằng số dự báo từ mô phỏng.

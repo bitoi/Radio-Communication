@@ -14,6 +14,7 @@ M = nan(7,9); mag = zeros(8192,7);
 fg = (0:800)'; gd = zeros(numel(fg),7);
 for j=1:7
     N = order(j);
+    % Note: fir1 places fc=1000 Hz at -6 dB, while butter places fc=1000 Hz at -3 dB.
     if j<7
         b = fir1(N,fc/(fs/2),'low',w{j},'scale'); a = 1;
         M(j,8:9) = [N+1 N/2/fs*1000];
@@ -25,6 +26,7 @@ for j=1:7
     gd(:,j) = grpdelay(b,a,fg,fs);
     u = filter(b,a,d); v = filter(b,a,x-d);
     pass = mag(f<=800,j);
+    % Note: StopMin_dB is measured over f>=1200 Hz, so wider-transition Blackman50 scores lower than Rect50 despite 85.63 dB at 2000 Hz.
     M(j,1:7) = [N max(pass)-min(pass) -max(mag(f>=1200,j)) ...
         -mag(f==2000,j) 10*log10(mean(u(valid).^2)/mean(v(valid).^2)) ...
         gd(251,j) gd(601,j)];

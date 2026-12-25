@@ -1,8 +1,8 @@
 assert(strcmpi(pwd,fileparts(mfilename("fullpath"))),"Mo dung thu muc THUC_HANH_MO_RONG/Matlab")
 S = load("simulation_output/simulation_results.mat");
 assert(S.fs==8000 && S.fc==1000 && numel(S.b)==51)
-g = 0.777941577874;
-assert(abs(S.voltsPerSignalUnit-g)<1e-10)
+g = S.voltsPerSignalUnit;
+assert(abs(g-0.777941577874)<1e-10)
 t = (0:7999)'/S.fs;
 N = 100;             % so luot moi nhom
 bands = [100 800 1200 3500; 800 999 1200 3500; 100 800 100 1000];

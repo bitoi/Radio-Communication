@@ -15,7 +15,7 @@ if ~ok, return; end
 port = ports(idx);
 fprintf("Đo %s qua %s, chờ 125 khối...\n",abi,port)
 try
-    [y,z,C] = fir_extension_run(S.adcCode,S.b,port,true);
+    [y,z,C] = fir_extension_run(S.adcCode,S.b,port,true,S.voltsPerSignalUnit);
 catch err
     fprintf(2,"Kiểm tra COM, bench_%s.bin (267 byte) và reset bo khi thả BOOT0.\n",abi)
     rethrow(err)

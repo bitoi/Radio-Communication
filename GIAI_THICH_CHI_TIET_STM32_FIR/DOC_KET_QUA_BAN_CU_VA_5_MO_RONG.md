@@ -113,6 +113,8 @@ Dùng 7.950 mẫu, từ n = 25 đến 7.974 theo chỉ số bắt đầu từ 0.
 
 ![Hình 06, tín hiệu ADC và hai đầu ra FIR cùng chỉ số](../TTVT/Matlab/simulation_output/ket_qua_goc/06_doi_chieu_MATLAB_STM32.png)
 
+> **Lưu ý chọn ảnh cho báo cáo:** Có 2 bản `06_doi_chieu_MATLAB_STM32.png`. Nên chèn bản [KET_QUA_THUC_NGHIEM_MOI/06_doi_chieu_MATLAB_STM32.png](../KET_QUA_THUC_NGHIEM_MOI/06_doi_chieu_MATLAB_STM32.png) (~190 KB, 2 subplot có kèm đồ thị sai số) thay vì bản trong `ket_qua_goc/` (~141 KB, chỉ 1 subplot).
+
 Đường xám là đầu vào ADC, đường xanh và đen nét đứt là hai đầu ra. Nếu chỉ nhìn thấy một đường đầu ra ở nhiều đoạn, hãy phóng to hoặc chuyển sang hình 10. Hai bộ lọc có cùng độ trễ nên so trực tiếp tại n, không dịch riêng bên nào.
 
 Ví dụ lấy từ [CSV thực nghiệm](../TTVT/Matlab/simulation_output/stm32_usb_results.csv), tại **n = 496** (dòng dữ liệu MATLAB thứ 497), STM32 trả −0,3318, MATLAB cho −0,3317499136. Lấy STM32 trừ MATLAB được khoảng −0,0000500864. Đây là mẫu có sai số tuyệt đối lớn nhất, nằm ngoài phạm vi 40 ms đầu của hình 06 vì 496/8.000 = 62 ms.
@@ -159,7 +161,7 @@ Thư mục làm việc là [THUC_HANH_MO_RONG/Matlab](../THUC_HANH_MO_RONG/Matla
 | 4 | Công thức, ví dụ giả định | 125 khối mỗi bản hard và soft, bảng tổng hợp, kiểm tra khôi phục |
 | 5 | Bộ mô phỏng tham khảo BPSK | 7 mức Eb/N0, 992 bit được chấm mỗi mức |
 
-**Quy tắc phân biệt số liệu.** Khi biên soạn, thư mục kết quả mở rộng hiện có bài 1. Các số bài 2, 3 và 5 bên dưới là mốc mô phỏng để so sánh. Bài 4 chưa có bảng đo. Khi có kết quả mới, ưu tiên CSV của chính lượt chạy. `sim` là mô phỏng, `hil` là lượt đưa dữ liệu qua bo thật. Giá trị `NaN` ở cột phần cứng trong bảng mô phỏng có nghĩa là chưa đo. Trong bảng HIL cần kiểm tra các dòng còn `NaN` trước khi kết luận.
+**Quy tắc phân biệt số liệu & phạm vi báo cáo.** Toàn bộ dữ liệu thực nghiệm cho cả 5 hướng mở rộng (Compare, Monte Carlo 300 sim + 15 HIL, Doppler sim + HIL, DWT hard/soft, BPSK sim + HIL) hiện **đã có sẵn** trong [simulation_output/extensions](../THUC_HANH_MO_RONG/Matlab/simulation_output/extensions) (chỉ riêng phần `ADC1 + TIM3 + DMA` thật là chưa đo trên bo). Khi chọn nội dung đưa vào báo cáo chính (**Phương án 1**), khuyến nghị giữ **Bài gốc + 1. So sánh 7 thiết kế + 2. Monte Carlo + 4. DWT (Hard vs Soft)** vì đây là 4 phần khép kín và sạch về mô hình; **bỏ qua 3. Doppler và 5. BPSK** khỏi báo cáo chính do các giới hạn của mô hình băng gốc đơn giản. Giá trị `NaN` ở cột phần cứng trong bảng mô phỏng có nghĩa là chưa đo. Trong bảng HIL cần kiểm tra các dòng còn `NaN` trước khi kết luận.
 
 <a id="mr1"></a>
 
@@ -183,6 +185,7 @@ Trục ngang là tần số. Trục đứng là độ lợi dB. Ở dải thông
 - `Ripple_dB` là gợn đỉnh–đỉnh ở 0–800 Hz. Càng nhỏ thì độ lợi càng đều.
 - `StopMin_dB` là mức suy hao nhỏ nhất từ 1.200 Hz trở lên. Tìm điểm có độ lợi cao nhất trong dải chắn rồi đổi dấu. Đồ thị −29,76 dB tương ứng bảng +29,76 dB suy hao.
 - `Tone2000_dB` chỉ xét đúng 2 kHz. Blackman thắng ở điểm này. Nếu nhiễu dịch khỏi 2 kHz, thứ tự có thể thay đổi.
+- **Lưu ý khi đọc `StopMin_dB`:** Cột này đo cố định từ `f ≥ 1.200 Hz`, khiến `Blackman50` (`21,17 dB`) bị chấm thấp hơn `Rect50` (`23,32 dB`) do dải chuyển tiếp rộng hơn (chưa xuống hết tại `1.200 Hz`), dù tại `2.000 Hz` Blackman suy hao tới **`85,63 dB`** (so với `37,48 dB` của `Rect50`).
 - `SNRout_dB` phụ thuộc bản ghi cụ thể. Với mục tiêu ưu tiên gợn nhỏ và suy hao tối thiểu trên cả dải chắn, Hamming phù hợp nhất trong bốn cửa sổ đang so.
 
 **Sao cùng Hamming50 mà SNR ở đây là 20,5322 dB, còn B2 là 20,5448 dB?** B2 tính từ mẫu MATLAB thứ 52. Bài 1 tính từ mẫu thứ 102 để mọi thiết kế, kể cả FIR bậc 100, cùng được đánh giá sau quá độ. Đổi đoạn lấy trung bình làm con số lệch nhẹ. Khi so thiết kế, dùng các dòng trong cùng bảng.
@@ -216,7 +219,7 @@ Quan sát vùng quanh 1.000 Hz trước. Đường nào đi từ gần 0 dB xu�
 | Hamming50 | 25 | 25 | 3,125 ms ở cả hai mốc |
 | Butter6 | 4,8109 | 5,7743 | Khoảng 0,601 và 0,722 ms |
 
-IIR có trễ nhóm thấp hơn tại hai mốc nhưng thay đổi theo tần số. FIR có pha tuyến tính trong dải thông nên có thể căn chỉnh chung bằng 25 mẫu. Các ô `NaN` của `FIR_MACs` và `FIR_delay_ms` ở dòng Butter6 cho biết công thức dành cho FIR không áp dụng ở đây.
+IIR có trễ nhóm thấp hơn tại hai mốc nhưng thay đổi theo tần số. FIR có pha tuyến tính trong dải thông nên có thể căn chỉnh chung bằng 25 mẫu. Các ô `NaN` của `FIR_MACs` và `FIR_delay_ms` ở dòng Butter6 cho biết công thức dành cho FIR không áp dụng ở đây. Lưu ý thêm rằng `fir1` định nghĩa `fc = 1.000 Hz` tại **`−6 dB`**, trong khi `butter` định nghĩa `fc = 1.000 Hz` tại **`−3 dB`**.
 
 **Câu trả lời khi bảo vệ.** Hamming bậc 50 là phương án cân bằng theo các tiêu chí đã xét. Blackman giảm riêng nhiễu 2 kHz mạnh hơn, FIR bậc 100 có dải chuyển tiếp hẹp hơn, còn Butterworth bậc 6 trễ nhóm thấp hơn ở hai tần số hữu ích.
 
@@ -327,15 +330,20 @@ Gọi C là số chu kỳ một khối. Ở 96 MHz, 1 µs có 96 chu kỳ. Với
 - Nếu trung vị tốt nhưng có khối vượt ngân sách, chưa thể kết luận mọi khối đều đúng hạn. Ngay cả khi cả 125 khối đều đạt, vẫn phải xét thời gian các tác vụ khác nếu xây dựng hệ thống thời gian thực.
 - Nếu C bằng 0, kiểm tra bộ đếm. Nếu timeout hoặc sai header ở gói thứ hai, kiểm tra chế độ phản hồi. Firmware đo trả 267 byte và cần đối số thứ tư `true`. Firmware chuẩn trả 263 byte cho khối đủ 64 mẫu.
 
-| Ghi số từ lượt đo thật | Hard | Soft |
+| Số liệu đo thật (`bench/summary.csv`) | Hard | Soft |
 |---|---:|---:|
-| Trung vị chu kỳ/khối | … | … |
-| Lớn nhất chu kỳ/khối | … | … |
-| Trung vị µs/mẫu | … | … |
-| Tải đỉnh của đoạn đo (%) | … | … |
-| RMSE so với MATLAB | … | … |
+| Trung vị chu kỳ/khối | `59.816` | `365.903` |
+| Lớn nhất chu kỳ/khối | `59.824` | `369.560` |
+| Trung vị µs/mẫu | `9,736` | `59,555` |
+| Tải đỉnh của đoạn đo (%) | `7,79%` | `48,12%` |
+| Hệ số tăng tốc (trung vị soft / hard) | **`6,117×`** | — |
 
-Ghi thêm hệ số tăng tốc và kết quả kiểm tra sau khi nạp lại `TTVT_UART.bin`. Bảng chu kỳ không chứa RMSE, nên lưu cả giá trị từ MATLAB. Chỉ chuyển sang HIL chuẩn khi phép kiểm tra 8.000 mẫu không có đối số `true` đạt RMSE dưới 0,0001.
+**Ghi chú kỹ thuật khi báo cáo DWT:**
+- Trên `bench_soft.csv`, khối 0 chỉ tốn **`321.995` chu kỳ** (thấp hơn ~12% so với mức ổn định `~365.900`) vì `sequence == 0` xóa `firHistory` về `0` nên phép nhân-cộng với `0` trong thư viện soft-float chạy nhanh hơn ở 50 mẫu đầu. Do đó dùng **trung vị** là hợp lý.
+- File `bench/summary.csv` hiện có **5 cột** (bản chạy trước khi `analyze_dwt_results.m` bổ sung cột `RunRMSE`); chạy lại `analyze_dwt_results.m` nếu muốn cập nhật đủ 6 cột.
+- Firmware đo `main_uart_dwt.c` dùng chung header `'OUT1'` với firmware thường (không gắn cờ phân biệt hard/soft) và chưa tắt ngắt `SysTick` (`HAL_IncTick` mỗi `1 ms`) quanh vùng đo.
+
+Ghi thêm kết quả kiểm tra sau khi nạp lại `TTVT_UART.bin`. Chỉ chuyển sang HIL chuẩn khi phép kiểm tra 8.000 mẫu không có đối số `true` đạt RMSE dưới 0,0001.
 
 <a id="mr5"></a>
 

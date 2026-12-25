@@ -1,7 +1,8 @@
-%% Send MATLAB ADC samples to STM32 over USB CDC and receive FIR output.
+%% Send MATLAB ADC samples to STM32 USART1 (via CP2102 USB-UART bridge) and receive FIR output.
 % Run Thongtinvotuyen.m first so simulation_output/simulation_results.mat exists.
-% The STM32 must already be programmed with the USB CDC FIR firmware and
-% running in normal mode (BOOT0 low).
+% Filename keeps "usb" for historical compatibility with the original USB CDC version.
+% The STM32 must already be programmed with the UART+HSE FIR firmware (TTVT_UART.bin)
+% and running in normal mode (BOOT0 low).
 
 clear; clc;
 
@@ -21,11 +22,14 @@ if isempty(portName)
     error("Chua nhap cong COM.");
 end
 
-% USB CDC is not a physical UART; baud rate is ignored by the USB link.
-serial = serialport(portName, 115200, "Timeout", 20);
-cleanupSerial = onCleanup(@() delete(serial));
+[~, ~, endian] = computer;
+assert(endian == 'L', "Yeu cau may tinh little-endian de typecast khung nhi phan.");
+
+% USART1 on STM32F411 runs at 115200 baud via ESP32 CP2102 USB-UART bridge (8N1 PC -> MCU, 8N2 MCU -> PC).
+sp = serialport(portName, 115200, "Timeout", 20);
+cleanupSerial = onCleanup(@() delete(sp));
 pause(1.0);
-flush(serial);
+flush(sp);
 
 chunkSize = 64;
 numChunks = ceil(numSamples / chunkSize);
@@ -41,12 +45,12 @@ for chunk = 1:numChunks
     % Frame: 'FIR1' + sequence(uint16 LE) + count(uint8) + ADC codes(uint16 LE).
     sampleBytes = typecast(adcCode(first:last), "uint8");
     frame = [uint8('FIR1'), typecast(sequence, "uint8"), uint8(count), sampleBytes(:).'];
-    write(serial, frame, "uint8");
+    write(sp, frame, "uint8");
 
     % Response: 'OUT1' + sequence(uint16 LE) + count(uint8) + FIR values(int32 LE).
-    responseHeader = read(serial, 7, "uint8");
-    if ~isequal(char(reshape(responseHeader(1:4), 1, [])), 'OUT1')
-        error("Header phan hoi sai tai goi %d. Kiem tra firmware va ket noi USB.", chunk);
+    responseHeader = read(sp, 7, "uint8");
+    if numel(responseHeader) ~= 7 || ~isequal(char(reshape(responseHeader(1:4), 1, [])), 'OUT1')
+        error("Header phan hoi sai hoac thieu byte tai goi %d (nhan %d/7 byte). Kiem tra firmware va ket noi UART.", chunk, numel(responseHeader));
     end
     responseSequence = typecast(uint8(responseHeader(5:6)), "uint16");
     responseCount = double(responseHeader(7));
@@ -54,7 +58,10 @@ for chunk = 1:numChunks
         error("So goi/so mau phan hoi khong khop tai goi %d.", chunk);
     end
 
-    responseBytes = read(serial, 4 * count, "uint8");
+    responseBytes = read(sp, 4 * count, "uint8");
+    if numel(responseBytes) ~= 4 * count
+        error("Thieu du lieu phan hoi tai goi %d (nhan %d/%d byte).", chunk, numel(responseBytes), 4 * count);
+    end
     chunkOutput = typecast(uint8(responseBytes(:)), "int32");
     filteredScaled(first:last) = chunkOutput(:);
 
@@ -62,6 +69,7 @@ for chunk = 1:numChunks
         fprintf("Da xu ly %d/%d mau.\n", last, numSamples);
     end
 end
+clear sp cleanupSerial;
 
 % STM32 returns signed values scaled by 10000 to avoid ASCII/float framing.
 ySTM32 = double(filteredScaled) / 10000;

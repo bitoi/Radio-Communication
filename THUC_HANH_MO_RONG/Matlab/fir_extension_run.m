@@ -1,10 +1,11 @@
-function [y,z,cycles] = fir_extension_run(adc,b,port,bench)
+function [y,z,cycles] = fir_extension_run(adc,b,port,bench,g)
 % Empty port = simulation. bench=true expects four extra bytes per frame.
 if nargin<4, bench=false; end
+if nargin<5 || isempty(g), g=0.777941577874; end
 adc = adc(:);
 assert(numel(adc)==8000 && all(adc>=0 & adc<=4095 & adc==round(adc)))
 adc=uint16(adc);
-y=filter(b,1,(double(adc)*3.3/4095-1.65)/0.777941577874);
+y=filter(b,1,(double(adc)*3.3/4095-1.65)/g);
 z=nan(size(y)); cycles=nan(125,1);
 if strlength(string(port))==0, return; end
 [~,~,endian]=computer; assert(endian=='L','Requires little-endian host')

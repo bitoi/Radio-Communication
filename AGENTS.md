@@ -6,10 +6,10 @@
 
 ## Key Repository Paths
 - `TONG_HOP_BAN_CHAT_VA_THUC_HANH_STM32_FIR.md` — Primary unified guide (theory, hardware wiring, real-sample trace, MATLAB steps, Q&A; legacy `.md` docs moved to `archive/`).
-- `TTVT/Matlab/Thongtinvotuyen.m` — Designs FIR, simulates noisy ADC signal, exports `simulation_output/{fir_coefficients.h, simulation_results.mat, *.png, *.csv}`.
+- `TTVT/Matlab/Thongtinvotuyen.m` — Designs FIR, simulates noisy ADC signal, exports `simulation_output/simulation_results.mat` and `simulation_output/ket_qua_goc/{fir_coefficients.h, *.png, *.csv}`.
 - `TTVT/Matlab/run_stm32_fir_usb.m` — Streams 8,000 `adcCode` samples (125 x 64-sample `'FIR1'`/`'OUT1'` binary frames, `115200` baud, scale `10000`) and computes RMS error.
 - `stm32/stm32cubemx/TTVT/` — Original CubeMX/CubeIDE USB CDC project (keep intact; sync `Core/Inc/fir_coefficients.h` whenever FIR taps change).
-- `KET_QUA_THUC_NGHIEM_MOI/` — Verified HIL outputs (`06_doi_chieu_MATLAB_STM32.png`, `stm32_usb_results.csv`, `so_do_noi_5_day.png`) and active UART+HSE firmware (`firmware_uart_hse/{main_uart.c, TTVT_UART.bin, TTVT_UART.elf}`).
+- `KET_QUA_THUC_NGHIEM_MOI/` — Verified HIL outputs (`06_doi_chieu_MATLAB_STM32.png`, `stm32_usb_results.csv`, `so_do_noi_5_day.png`) and active UART+HSE firmware (`firmware_uart_hse/{main_uart.c, fir_coefficients.h, TTVT_UART.bin, TTVT_UART.elf}`).
 - `stm32/` — Bundled ST tools: `instalcubeprog/bin/STM32_Programmer_CLI.exe` and ARM GCC 14.3 inside `STM32CubeIDE_2.2.0/`.
 
 ## Hardware, Build & Toolchain Constraints

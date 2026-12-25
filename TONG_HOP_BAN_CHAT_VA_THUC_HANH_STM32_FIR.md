@@ -66,7 +66,7 @@ Hệ thống thực chất vận hành theo **2 pha tách biệt**:
 #### Giải thích trực quan từng khối (Khối 1 $\rightarrow$ Khối 5)
 
 **Khối 1 (`M1`): `Thongtinvotuyen.m` — Thầy giáo ra đề + đáp án chuẩn**
-Khi bấm **Run** [Thongtinvotuyen.m](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/Thongtinvotuyen.m), script làm đúng 4 việc (hoàn toàn trên máy tính):
+Khi bấm **Run** [Thongtinvotuyen.m](TTVT/Matlab/Thongtinvotuyen.m), script làm đúng 4 việc (hoàn toàn trên máy tính):
 1. **Tự chế ra tín hiệu bị nhiễu (tạo "Đề thi")**: tạo 1 giây tín hiệu gồm **8.000 điểm** (`fs = 8000 Hz`), gồm sóng sạch `250 Hz + 600 Hz` trộn thêm nhiễu `2000 Hz` và nhiễu trắng.
 2. **Đổi 8.000 điểm sóng thành mã số ADC (`0..4095`)**: vì ADC 12-bit trên STM32 không đọc số thực âm/dương mà chỉ đọc số nguyên `0..4095`, MATLAB dịch tín hiệu lên quanh `1.65 V` rồi lượng tử hóa thành mảng số nguyên `adcCode` (ví dụ mẫu đầu là `2128`, mẫu thứ 100 là `2617`...).
 3. **Thiết kế bộ lọc & tự giải mẫu (tạo "Công thức" + "Đáp án chuẩn")**: gọi `fir1(...)` tính ra **51 hệ số lọc `b`**; áp 51 số đó lên tín hiệu bẩn để lọc ra **8.000 số kết quả sạch `y`** (golden reference) và vẽ 5 biểu đồ (`01` đến `05`).
@@ -75,7 +75,7 @@ Khi bấm **Run** [Thongtinvotuyen.m](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3
    - `simulation_results.mat`: chứa `adcCode`, `xAdc`, `y`, `t`, `fs` $\rightarrow$ cất sẵn để Khối 2 nạp vào dùng.
 
 **Khối 2 (`M2`): `run_stm32_fir_usb.m` — Giám thị điều phối & chấm điểm**
-Khối 2 **không thiết kế bộ lọc, không tạo sóng, cũng không tự tính lọc**. Khi bấm **Run** [run_stm32_fir_usb.m](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/run_stm32_fir_usb.m), nó làm đúng 4 việc:
+Khối 2 **không thiết kế bộ lọc, không tạo sóng, cũng không tự tính lọc**. Khi bấm **Run** [run_stm32_fir_usb.m](TTVT/Matlab/run_stm32_fir_usb.m), nó làm đúng 4 việc:
 1. **Mở hộp `simulation_results.mat`** của Khối 1 để lấy 8.000 số đề bài (`adcCode`) và 8.000 số đáp án chuẩn (`y`).
 2. **Mở cổng giao tiếp (`COMx`, `115200 bps`)** nối xuống bo mạch.
 3. **Cắt 8.000 mẫu thành 125 lượt hỏi–đáp đồng bộ (`64 mẫu/gói`)**: gửi từng phong bì **`'FIR1'`** dài `135 byte` rồi **dừng chờ** nhận đủ phong bì **`'OUT1'`** dài `263 byte` mới gửi gói kế tiếp. Cơ chế khóa bước này đảm bảo STM32 không bao giờ bị tràn bộ đệm UART dù không cần DMA hay bắt tay phần cứng RTS/CTS.
@@ -90,15 +90,15 @@ Không chạy bất kỳ dòng code nào trên chip ESP32; khối này làm 3 vi
 3. **Cấp nguồn cho STM32**: ngoài 2 dây dữ liệu, dây `VIN <-> 5V` đưa nguồn `5 V` từ cổng Micro-USB sang nuôi STM32 và dây `GND <-> GND` tạo mốc điện áp `0 V` chung.
 
 **Khối 4 (`STM`): `STM32F411CEU6` (`TTVT_UART`) — Thí sinh làm bài thật**
-Chạy code trong [main_uart.c](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) (đã nạp sẵn 51 hệ số từ `fir_coefficients.h`). Mỗi khi nhận đủ 1 gói `'FIR1'`, chip thực hiện 5 bước:
+Chạy code trong [main_uart.c](KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) (đã nạp sẵn 51 hệ số từ `fir_coefficients.h`). Mỗi khi nhận đủ 1 gói `'FIR1'`, chip thực hiện 5 bước:
 1. **Giữ nhịp chuẩn (`HSE 25 MHz -> 96 MHz`)**: PLL `PLLM=25, PLLN=192, PLLP=2` nuôi `USART1` với `BRR = 833` (`115,246 bps`, sai số chỉ `+0.04%`) + phát 2 stop bit (`8N2`), triệt tiêu hoàn toàn lỗi trôi nhịp bit 7 của `HSI`.
 2. **Bóc gói & reset trạng thái khi `seq == 0`**: kiểm tra chữ ký `'FIR1'`, `count` (`1..64`); nếu là gói đầu tiên `seq == 0` thì xóa sạch bộ đệm vòng `firHistory[51]` về `0` để khớp trạng thái ban đầu với MATLAB.
 3. **Đổi ngược `adcCode -> V -> x[n]`**: khử offset `1.65 V` và chia `0.777941577874` để đưa về biên độ gốc quanh `0`.
-4. **Tính tích chập FIR 51 taps trên FPU cứng (`fpv4-sp-d16`)**: cập nhật `firHistory[51]` và tính $\sum_{k=0}^{50} h[k]\,x[n-k]$ bằng số thực `float32` phần cứng (chỉ mất **`2–5 µs`/mẫu**).
+4. **Tính tích chập FIR 51 taps trên FPU cứng (`fpv4-sp-d16`)**: cập nhật `firHistory[51]` và tính $\sum_{k=0}^{50} h[k]\,x[n-k]$ bằng số thực `float32` phần cứng (đo thực tế bằng `DWT->CYCCNT` đạt trung vị **`9,74 µs/mẫu`** — `934,6` chu kỳ/mẫu, tải đỉnh **`7,79%`** ngân sách `125 µs` cho toàn bộ bước quy đổi ADC + FIR + làm tròn + đóng gói).
 5. **Đóng gói `'OUT1'` + nháy LED `PC13`**: nhân kết quả với `10000`, làm tròn thành `int32` Little-Endian (gói `263 byte`), đảo trạng thái đèn xanh `PC13` để báo trực quan chip đang xử lý, rồi đẩy ra chân `PA9`.
 
 **Khối 5 (`OUT`): Bảng điểm & Bằng chứng kiểm chứng**
-1. **File [stm32_usb_results.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv)**: 8.000 dòng × 6 cột (`Sample`, `ADC_Code`, `Input_xAdc`, `STM32_Output`, `MATLAB_Output`, `Difference`) đặt cạnh nhau để đối chiếu từng mẫu một.
+1. **File [stm32_usb_results.csv](KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv)**: 8.000 dòng × 6 cột (`Sample`, `ADC_Code`, `Input_xAdc`, `STM32_Output`, `MATLAB_Output`, `Difference`) đặt cạnh nhau để đối chiếu từng mẫu một.
 2. **Biểu đồ đối chiếu `06_doi_chieu_MATLAB_STM32.png`**: đường sóng STM32 trùng khít lên đường MATLAB.
 3. **Chỉ số chốt hạ `RMSE = 2.880e-05`**: khớp sát sàn sai số làm tròn lý thuyết khi scale `×10000` ($\frac{0.0001}{\sqrt{12}} \approx 2.887 \times 10^{-5}$), khẳng định thuật toán trên chip đúng tuyệt đối.
 
@@ -129,7 +129,7 @@ Chạy code trong [main_uart.c](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20
 | Lưu lượng chiều về (`OUT1`) | $125\text{ gói} \times 263\text{ byte}$ | `32.875 byte` |
 | Tổng lưu lượng 2 chiều | `16.875 + 32.875` | **`49.750 byte` (~48,6 KB)** |
 | Thời gian truyền UART thuần | ~10–11 bit/byte ở `115200 bps` | **~4,5 – 4,7 giây** |
-| Thời gian tính FIR trên STM32 | $8000\text{ mẫu} \times (2\text{–}5\text{ }\mu\text{s})$ | **~0,02 – 0,04 giây** (< 1% tổng thời gian) |
+| Thời gian tính FIR trên STM32 | $8000\text{ mẫu} \times 9.74\text{ }\mu\text{s}$ (đo DWT thật) | **~0,078 giây** (~1,3% tổng thời gian) |
 | Độ trễ hỏi–đáp USB–COM | Windows/MATLAB qua 125 lượt gửi–chờ | **~1,3 – 1,5 giây** |
 
 $\rightarrow$ Điểm nghẽn thời gian nằm hoàn toàn ở **đường truyền UART `115200 bps` và độ trễ hỏi–đáp USB–COM**, còn STM32 tính FIR nhanh gấp hơn 100 lần tốc độ truyền.
@@ -154,10 +154,10 @@ $$y[n] = \sum_{k=0}^{50} h[k] \cdot x[n - k] = h[0]\,x[n] + h[1]\,x[n-1] + \dots
 Hãy xét chu kỳ lấy mẫu của chúng ta là $f_s = 8000\text{ Hz}$ (tức mỗi giây lấy $8000$ điểm, mỗi điểm cách nhau $0.125\text{ ms}$):
 1. **Với sóng chậm `250 Hz`**: Một chu kỳ sóng dài $\frac{8000}{250} = 32\text{ mẫu}$. Ở vùng trọng tâm của bộ lọc (khoảng ~10 hệ số lớn nhất ở giữa quanh `h[25]`), sóng `250 Hz` thay đổi rất từ từ (gần như cùng chiều dương hoặc cùng chiều âm). Khi nhân với các hệ số dương ở giữa (`0.157, 0.224, 0.250, 0.224, 0.157`) rồi cộng lại, **nó giữ nguyên độ lớn** (vì tổng trọng số bằng `1`).
 2. **Với sóng nhiễu nhanh `2000 Hz`**: Một chu kỳ sóng chỉ dài $\frac{8000}{2000} = 4\text{ mẫu}$! Tức là cứ **2 mẫu dương (`+`) lại lập tức đến 2 mẫu âm (`-`)**, đảo dấu liên tục trên suốt chiều dài 51 ô cửa sổ! Khi nhân với dãy trọng số êm đều `h[k]` rồi cộng dồn lại, **phần dương và phần âm tự triệt tiêu lẫn nhau gần về `0`**!
-3. **Với nhiễu trắng ngẫu nhiên**: Giá trị nhảy lung tung `+ / -` không quy luật giữa các mẫu $\rightarrow$ phép cộng trung bình có trọng số 51 điểm cũng triệt tiêu phần lớn năng lượng nhiễu (nhiễu giảm `16.00 dB`, SNR tăng từ `4.54 dB` lên `20.54 dB`).
+3. **Với nhiễu trắng ngẫu nhiên**: Giá trị nhảy lung tung `+ / -` không quy luật giữa các mẫu $\rightarrow$ phép cộng trung bình có trọng số 51 điểm cũng triệt tiêu phần lớn năng lượng nhiễu (suy giảm nhiễu toàn bản ghi `NoiseAttenuation_dB = 16.00 dB` [`16.0033`], SNR tăng từ `4.54 dB` lên `20.54 dB`, tức `SNRImprovement_dB = 16.01 dB` [`16.0069`] — hai chỉ số khác nhau, không phải lỗi làm tròn).
 
 ### 2.2. Giải mã từng lựa chọn thiết kế trong `Thongtinvotuyen.m`
-Trong [Thongtinvotuyen.m](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/Thongtinvotuyen.m) dòng 42, cả bộ lọc được thiết kế bằng đúng 1 lệnh:
+Trong [Thongtinvotuyen.m](TTVT/Matlab/Thongtinvotuyen.m) dòng 42, cả bộ lọc được thiết kế bằng đúng 1 lệnh:
 ```matlab
 b = fir1(filterOrder, fc/(fs/2), "low", hamming(numTaps), "scale");
 ```
@@ -172,7 +172,7 @@ Mỗi tham số đều mang một ý nghĩa toán học rõ ràng:
 | `"scale"` | Chuẩn hóa tổng `= 1` | Nhân toàn bộ mảng `b` sao cho $\sum_{k=0}^{50} h[k] = 1.0000$. Nhờ vậy tín hiệu DC/tần số thấp đi qua giữ nguyên biên độ (`0 dB`), không bị phóng đại hay thu nhỏ. |
 
 ### 2.3. Tính đối xứng, Pha tuyến tính & Độ trễ nhóm (`25 mẫu = 3.125 ms`)
-Nhìn vào [fir_coefficients.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.csv), bạn sẽ thấy mảng 51 số **đối xứng gương hoàn hảo** qua tâm `k = 25`:
+Nhìn vào [fir_coefficients.csv](TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.csv), bạn sẽ thấy mảng 51 số **đối xứng gương hoàn hảo** qua tâm `k = 25`:
 - `h[0] = h[50] = 0.0007208276`
 - `h[24] = h[26] = 0.2244415570`
 - Đỉnh tâm `h[25] = 0.2501994237`
@@ -270,7 +270,7 @@ Khi thử nghiệm trực tiếp ở tốc độ `115200 bps`, bản firmware đ
 - Nhìn dạng nhị phân bạn sẽ thấy ngay bản chất:
   - `'T' = 0x54 = 0101 0100`
   - Lỗi thành `0xD4 = 1101 0100` $\rightarrow$ **duy nhất bit thứ 7 (MSB, bit cuối ngay trước Stop bit `1`) bị lật từ `0` thành `1`!**
-- **Tại sao?** Dao động RC nội `HSI` sai số khoảng 1–3% theo điện áp/nhiệt độ. Ở `115200 bps`, nếu xung nhịp STM32 lệch ~2–3% so với `CP2102`, sau 9 bit liên tiếp (`Start + bit 0..6`), thời điểm lấy mẫu **bit 7 bị trôi hẳn sang vùng bit Stop (`1`)**!
+- **Tại sao?** `Start + bit 0..6` là **8 bit**. Tại `115200 bps`, điểm lấy mẫu chuẩn của **bit 7** nằm ở **`8.5 T_bit`**, còn biên sang bit Stop nằm ở **`9.0 T_bit`**. Nếu xung nhịp STM32 chỉ lệch `+3%`, điểm lấy mẫu mới tới `8.755 T_bit` (vẫn nằm trong bit 7); để vượt hẳn sang Stop bit cần tổng sai lệch tốc độ tương đối **`> +5.88%`** ($9.0/8.5 - 1$) — có thể xảy ra khi cộng gộp sai số dao động RC nội `HSI` (trôi theo nhiệt độ/điện áp) với dung sai clock/oversampling phía `CP2102` và méo sườn xung.
 - **Cách xử lý triệt để**: Dùng **thạch anh ngoài `HSE 25 MHz`** (linh kiện kim loại hình chữ nhật nhỏ ghi `25.000` trên bo Black Pill) cấu hình PLL `PLLM=25, PLLN=192, PLLP=2` $\rightarrow$ `SYSCLK = 96.000 MHz`, `USART1->BRR = 833` (tốc độ thực `115,246 bps`, sai số chỉ **`+0.04%`**) + phát **2 bit dừng (`USART_CR2_STOP_1`)**. Kết quả: chạy thông **125/125 gói đạt `0` lỗi bit**.
 
 ### 3.5. Bản chất chuẩn truyền thông UART (Nối tiếp, Không đồng bộ & Khung bit `8N1` / `8N2`)
@@ -302,11 +302,11 @@ Mức nghỉ (1) | Start(0) | b0 b1 b2 b3 b4 b5 b6 b7 (8 bit dữ liệu) | Stop
 
 ## Chương 4 — Bản chất Code Firmware C (`main_uart.c`) & Năng lực Thời gian thực
 
-Toàn bộ firmware chạy thực tế nằm gọn trong [main_uart.c](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) (`5,548 bytes` khi biên dịch ra `.bin`), sử dụng đúng 51 hệ số từ [fir_coefficients.h](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.h).
+Toàn bộ firmware chạy thực tế nằm gọn trong [main_uart.c](KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) (`5,548 bytes` khi biên dịch ra `.bin`), sử dụng đúng 51 hệ số từ [fir_coefficients.h](TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.h).
 
 ### 4.1. Tại sao phải quy đổi ADC 12-bit (`0..4095`) & khử offset `1.65 V`?
 Hãy tưởng tượng bộ **ADC của STM32 giống như một chiếc thước chỉ đo được từ `0 V` đến `3.3 V`** (không đo được điện áp âm!), và đổi điện áp đó thành các nấc số nguyên từ `0` đến `4095` ($2^{12} - 1$).
-Trong khi đó, tín hiệu vô tuyến/âm thanh dao động quanh `0` (có cả nửa âm và nửa dương, từ `-1.54` đến `+1.54`). Do đó:
+Trong khi đó, tín hiệu vô tuyến/âm thanh dao động quanh `0` (có cả nửa âm và nửa dương, từ `-1.5430` đến `+1.4580`, bất đối xứng do thành phần nhiễu). Do đó:
 1. **Phía MATLAB** phải dịch cả tín hiệu lên quanh điểm giữa **`1.65 V`** (`3.3 / 2`) với hệ số nén `voltsPerSignalUnit = 0.777941577874 V/đơn vị`, rồi làm tròn thành `adcCode` (`0..4095`).
 2. **Phía STM32** (trong hàm `FIR_ProcessSample`) làm phép biến đổi ngược để trả về đúng biên độ thật $x[n]$ trước khi đưa vào bộ lọc:
    ```c
@@ -333,7 +333,10 @@ firWriteIndex = (firWriteIndex + 1U) % FIR_NUM_TAPS;
 - Với tần số lấy mẫu $f_s = 8000\text{ Hz}$, khoảng thời gian tối đa cho phép để lọc xong **1 mẫu** là:
   $$T_s = \frac{1}{8000} = 125\text{ }\mu\text{s} = 12.000\text{ chu kỳ xung nhịp (ở 96 MHz)}$$
 - Firmware được biên dịch với cờ **`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard`**, kích hoạt **FPU phần cứng** (tính phép nhân-cộng `float32` `VFMA.F32` chỉ trong ~1–3 chu kỳ máy thay vì hàng trăm chu kỳ mô phỏng phần mềm).
-- Mỗi mẫu chỉ cần **51 phép nhân-cộng FIR** + vài phép chia/quy đổi $\rightarrow$ tốn chỉ khoảng vài trăm chu kỳ máy (**khoảng $2\text{–}5\text{ }\mu\text{s}$**, tức **dưới 5% quỹ thời gian $125\text{ }\mu\text{s}$**). STM32 dư sức chạy lọc thời gian thực!
+- Mỗi mẫu chỉ cần **51 phép nhân-cộng FIR** + quy đổi ADC, phép chia dư `% 51` lặp 51 lần/mẫu, làm tròn và đóng gói byte. Số đo thực tế bằng bộ đếm chu kỳ phần cứng **`DWT->CYCCNT`** (`THUC_HANH_MO_RONG/Matlab/simulation_output/extensions/bench/summary.csv`, `96 MHz`):
+  - **Hard-float (`-mfloat-abi=hard`)**: trung vị `59.816` chu kỳ/khối 64 mẫu (`934,6` chu kỳ/mẫu = **`9,74 µs/mẫu`**), cực đại `59.824` chu kỳ/khối (tải đỉnh **`7,79%`** quỹ `125 µs/mẫu`).
+  - **Soft-float (`-mfloat-abi=soft`)**: trung vị `365.903` chu kỳ/khối (**`59,55 µs/mẫu`**), cực đại `369.560` chu kỳ/khối (tải đỉnh **`48,12%`**) — FPU cứng nhanh gấp **`6,12×`**.
+- Vùng đo bao gồm cả quy đổi ADC, `% 51`, làm tròn và xếp byte (nếu thay `% 51` bằng dịch con trỏ hoặc `arm_fir_f32` của CMSIS-DSP sẽ còn nhanh hơn). Riêng trên `bench_soft.csv`, khối 0 chỉ tốn `321.995` chu kỳ (thấp hơn ~12% so với `~365.900` ở trạng thái ổn định) vì `sequence == 0` xóa `firHistory` về `0` nên các phép nhân-cộng với `0` trong thư viện soft-float chạy nhanh hơn ở 50 mẫu đầu — do đó dùng **trung vị** là hợp lý. STM32 dư sức chạy lọc thời gian thực!
 
 ### 4.4. Giao thức nhị phân `'FIR1'`/`'OUT1'` & Scale `×10000`
 
@@ -352,9 +355,9 @@ sequenceDiagram
   Gửi ASCII vừa dài gấp 2–3 lần (tốn thời gian truyền UART), vừa bắt STM32 phải kéo thêm hàm `snprintf` nặng nề cho số thực. Nhân `10000` và làm tròn `±0.5f` sang `int32` (4 byte cố định) giữ được **4 chữ số thập phân** (độ phân giải $10^{-4}$, nhỏ hơn nhiều so với bước lượng tử ADC 12-bit) mà cực kỳ nhanh và gọn.
 
 ### 4.5. Giải thích chi tiết code thanh ghi UART trong `main_uart.c`
-Thay vì gọi hàm HAL nặng nề, [main_uart.c](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) thao tác **trực tiếp các thanh ghi phần cứng của `USART1`** (`CR1`, `CR2`, `CR3`, `BRR`, `SR`, `DR` — bộ điều khiển, chia baud, trạng thái và dữ liệu) theo đúng **4 chặng**:
+Thay vì gọi hàm HAL nặng nề, [main_uart.c](KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c) thao tác **trực tiếp các thanh ghi phần cứng của `USART1`** (`CR1`, `CR2`, `CR3`, `BRR`, `SR`, `DR` — bộ điều khiển, chia baud, trạng thái và dữ liệu) theo đúng **4 chặng**:
 
-#### Chặng 1 — Bật và cấu hình `USART1` ([main_uart.c:283-306](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L283-L306))
+#### Chặng 1 — Bật và cấu hình `USART1` ([main_uart.c:283-306](KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L283-L306))
 ```c
 __HAL_RCC_GPIOA_CLK_ENABLE();         // Cấp xung nhịp cho cổng GPIOA
 __HAL_RCC_USART1_CLK_ENABLE();        // Cấp xung nhịp cho bộ USART1
@@ -375,7 +378,7 @@ USART1->BRR = 833U;                   // Chia tốc độ baud: 96,000,000 / 833
 USART1->CR1 = USART_CR1_UE | USART_CR1_TE | USART_CR1_RE; // Bật UART + Phát (TE) + Nhận (RE)
 ```
 
-#### Chặng 2 — Vòng lặp nhận từng byte trong `main()` ([main_uart.c:58-76](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L58-L76))
+#### Chặng 2 — Vòng lặp nhận từng byte trong `main()` ([main_uart.c:58-76](KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L58-L76))
 ```c
 while (1)
 {
@@ -399,13 +402,13 @@ while (1)
 ```
 - `USART1->SR` giống **bảng đèn trạng thái** (`RXNE = 1` báo có dữ liệu mới); `USART1->DR` giống **ngăn kéo chứa 1 byte** (đọc để nhận, ghi để phát).
 
-#### Chặng 3 — Lắp ráp byte thành khung `'FIR1'` trong `FIR_FeedByte()` ([main_uart.c:161-204](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L161-L204))
+#### Chặng 3 — Lắp ráp byte thành khung `'FIR1'` trong `FIR_FeedByte()` ([main_uart.c:161-204](KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L161-L204))
 Hoạt động như người gác cổng 3 bước:
 1. **Dò chữ ký 4 byte đầu (`requestIndex < 4`)**: phải nhận đúng `'F'` $\rightarrow$ `'I'` $\rightarrow$ `'R'` $\rightarrow$ `'1'`. Gặp byte rác thì bỏ qua, riêng nếu đang chờ `'I'` mà lại nhận `'F'` (ví dụ `'F','F','I','R','1'`) thì giữ `requestIndex = 1` để không bỏ lỡ gói mới.
 2. **Đọc Header tại byte thứ 7 (`requestIndex == 7`)**: lấy `count = requestBuffer[6]` (hợp lệ trong `1..64`), tính tổng độ dài gói `requestLength = 7 + 2 * count` (với `count = 64` $\rightarrow$ **`135 byte`**).
 3. **Đủ gói (`requestIndex == requestLength`)**: gọi `FIR_ProcessAndReplyFrame()` lọc 64 mẫu và gửi trả `'OUT1'`, sau đó `FIR_ResetParser()` đưa `requestIndex = 0` để chờ gói tiếp theo.
 
-#### Chặng 4 — Đẩy 263 byte phản hồi ra `PA9` trong `UART1_SendBuffer()` ([main_uart.c:206-218](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L206-L218))
+#### Chặng 4 — Đẩy 263 byte phản hồi ra `PA9` trong `UART1_SendBuffer()` ([main_uart.c:206-218](KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L206-L218))
 ```c
 static void UART1_SendBuffer(const uint8_t *buf, uint32_t len)
 {
@@ -421,7 +424,7 @@ static void UART1_SendBuffer(const uint8_t *buf, uint32_t len)
 - **`TC`** (*Transmission Complete*): toàn bộ bit (kể cả Stop bit cuối cùng) đã ra khỏi chân `PA9`.
 
 ### 4.6. Hướng dẫn đọc 1 khung byte HEX thực tế (Little-Endian & Mã bù 2)
-Lấy đúng **4 mẫu đầu tiên của Gói 1 (`seq = 0`, `count = 64`)** từ file thực nghiệm [stm32_usb_results.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv#L2-L5):
+Lấy đúng **4 mẫu đầu tiên của Gói 1 (`seq = 0`, `count = 64`)** từ file thực nghiệm [stm32_usb_results.csv](KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv#L2-L5):
 
 | Mẫu `n` | `ADC_Code` (MATLAB gửi xuống) | `STM32_Output` (STM32 trả về) | Giá trị nguyên `× 10000` (`int32`) |
 | :---: | :---: | :---: | :---: |
@@ -446,7 +449,7 @@ Lấy đúng **4 mẫu đầu tiên của Gói 1 (`seq = 0`, `count = 64`)** t�
   - Mẫu 2 (`0D 09`) $\rightarrow$ `0x090D` = **`2317`**
   - Mẫu 3 (`5D 09`) $\rightarrow$ `0x095D` = **`2397`**
 
-Đoạn code ghép 2 byte LE trong [main_uart.c:136-137](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L136-L137):
+Đoạn code ghép 2 byte LE trong [main_uart.c:136-137](KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L136-L137):
 ```c
 uint16_t adcCode = (uint16_t)requestBuffer[sampleIndex]
                  | ((uint16_t)requestBuffer[sampleIndex + 1U] << 8);
@@ -465,7 +468,7 @@ uint16_t adcCode = (uint16_t)requestBuffer[sampleIndex]
   - Mẫu 3 (`FB FF FF FF`) $\rightarrow$ `0xFFFFFFFB` (**mã bù 2** của số âm):
     $$-(0\text{x}100000000 - 0\text{xFFFFFFFB}) = -(0\text{x}100 - 0\text{xFB}) = -(256 - 251) = \mathbf{-5} \xrightarrow{\div 10000} \mathbf{-0.0005}$$
 
-Đoạn code tách `int32` thành 4 byte LE trong [main_uart.c:151-154](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L151-L154):
+Đoạn code tách `int32` thành 4 byte LE trong [main_uart.c:151-154](KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L151-L154):
 ```c
 responseBuffer[outIndex++] = (uint8_t)((uint32_t)scaled & 0xFFU);         // Byte 0 (thấp nhất)
 responseBuffer[outIndex++] = (uint8_t)(((uint32_t)scaled >> 8) & 0xFFU);  // Byte 1
@@ -473,11 +476,16 @@ responseBuffer[outIndex++] = (uint8_t)(((uint32_t)scaled >> 16) & 0xFFU); // Byt
 responseBuffer[outIndex++] = (uint8_t)(((uint32_t)scaled >> 24) & 0xFFU); // Byte 3 (cao nhất)
 ```
 
+> [!WARNING]
+> **Hạn chế của firmware C hiện tại & Hướng cải tiến** *(không ảnh hưởng 8.000 mẫu sạch đã xác thực — 0 lỗi khung, `RMSE = 2.880e-05` — nhưng nên nêu ở mục Hạn chế & Cải tiến trong báo cáo)*:
+> - Trong `main_uart.c`: khi gặp cờ lỗi UART `ORE | FE | NE | PE`, code vẫn truyền byte `dummy` vào `FIR_FeedByte()` thay vì bỏ byte và gọi `FIR_ResetParser()`. Giao thức chưa có CRC/checksum, chưa có inter-byte timeout (nếu rớt byte giữa gói `requestIndex` có thể bị kẹt) và `UART1_SendBuffer()` chờ blocking không timeout.
+> - Trong `main_uart_dwt.c`: dùng chung header `'OUT1'` với firmware thường và không gắn cờ nhận dạng hard/soft (cần tự kiểm soát file nạp khi đo); vùng đo `DWT->CYCCNT` chưa tắt ngắt `SysTick` (`HAL_IncTick` mỗi `1 ms`).
+
 ---
 
 ## Chương 5 — Truy vết Dòng đời Mẫu tín hiệu bằng SỐ THẬT
 
-Để không còn cảm giác mơ hồ, ta hãy truy vết **số thật 100%** lấy trực tiếp từ file kết quả thực nghiệm [stm32_usb_results.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv) và [fir_coefficients.csv](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.csv).
+Để không còn cảm giác mơ hồ, ta hãy truy vết **số thật 100%** lấy trực tiếp từ file kết quả thực nghiệm [stm32_usb_results.csv](KET_QUA_THUC_NGHIEM_MOI/stm32_usb_results.csv) và [fir_coefficients.csv](TTVT/Matlab/simulation_output/ket_qua_goc/fir_coefficients.csv).
 
 ### 5.1. Truy vết Mẫu khởi đầu `n = 0` (`t = 0 ms`, gói `seq = 0`)
 1. **MATLAB lấy mẫu từ `simulation_results.mat`**:
@@ -506,6 +514,9 @@ responseBuffer[outIndex++] = (uint8_t)(((uint32_t)scaled >> 24) & 0xFFU); // Byt
 
 ![Đối chiếu MATLAB và STM32F411](KET_QUA_THUC_NGHIEM_MOI/06_doi_chieu_MATLAB_STM32.png)
 
+> [!TIP]
+> Khi chèn hình `06_doi_chieu_MATLAB_STM32.png` vào báo cáo, nên dùng bản **`KET_QUA_THUC_NGHIEM_MOI/06_doi_chieu_MATLAB_STM32.png`** (~190 KB, gồm 2 subplot kèm đồ thị sai số) thay vì bản cũ trong `TTVT/Matlab/simulation_output/ket_qua_goc/` (~141 KB, chỉ 1 subplot).
+
 Trên toàn bộ **8.000 mẫu** (`6.04 giây` chạy thực tế):
 - **Sai số RMS đo được**: **`2.8802902e-05`**
 - **Sai số cực đại `|STM32 - MATLAB|`**: **`5.008637e-05`**
@@ -524,18 +535,18 @@ Trên toàn bộ **8.000 mẫu** (`6.04 giây` chạy thực tế):
 
 | Thư mục / File | Vai trò thực sự |
 | :--- | :--- |
-| [TONG_HOP_BAN_CHAT_VA_THUC_HANH_STM32_FIR.md](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TONG_HOP_BAN_CHAT_VA_THUC_HANH_STM32_FIR.md) | **Tài liệu chính duy nhất** bạn đang đọc. |
-| [AGENTS.md](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/AGENTS.md) | Bản tóm tắt kỹ thuật ngắn cho công cụ AI hỗ trợ code. |
+| [TONG_HOP_BAN_CHAT_VA_THUC_HANH_STM32_FIR.md](TONG_HOP_BAN_CHAT_VA_THUC_HANH_STM32_FIR.md) | **Tài liệu chính duy nhất** bạn đang đọc. |
+| [AGENTS.md](AGENTS.md) | Bản tóm tắt kỹ thuật ngắn cho công cụ AI hỗ trợ code. |
 | `archive/` | Lưu 4 file `.md` viết trước đây để tham khảo nếu cần, tránh làm rối thư mục gốc. |
-| [TTVT/Matlab/Thongtinvotuyen.m](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/Thongtinvotuyen.m) | Script MATLAB thiết kế bộ lọc, mô phỏng, vẽ 5 biểu đồ & xuất `fir_coefficients.h`. |
-| [TTVT/Matlab/run_stm32_fir_usb.m](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/TTVT/Matlab/run_stm32_fir_usb.m) | Script MATLAB gửi 8.000 mẫu xuống STM32 qua `COMx` và tính sai số RMS (đã sửa lỗi tương thích R2025a). |
-| `KET_QUA_THUC_NGHIEM_MOI/` | Chứa toàn bộ **kết quả mới chạy thành công trên phần cứng**: `06_doi_chieu_MATLAB_STM32.png`, `stm32_usb_results.csv`, `so_do_noi_5_day.png`, và firmware `firmware_uart_hse/{main_uart.c, TTVT_UART.bin, TTVT_UART.elf}`. |
+| [TTVT/Matlab/Thongtinvotuyen.m](TTVT/Matlab/Thongtinvotuyen.m) | Script MATLAB thiết kế bộ lọc, mô phỏng, vẽ 5 biểu đồ & xuất `fir_coefficients.h`. |
+| [TTVT/Matlab/run_stm32_fir_usb.m](TTVT/Matlab/run_stm32_fir_usb.m) | Script MATLAB gửi 8.000 mẫu xuống STM32 qua `COMx` và tính sai số RMS (đã sửa lỗi tương thích R2025a). |
+| `KET_QUA_THUC_NGHIEM_MOI/` | Chứa toàn bộ **kết quả mới chạy thành công trên phần cứng**: `06_doi_chieu_MATLAB_STM32.png`, `stm32_usb_results.csv`, `so_do_noi_5_day.png`, và firmware `firmware_uart_hse/{main_uart.c, fir_coefficients.h, TTVT_UART.bin, TTVT_UART.elf}`. |
 | `stm32/` | Chứa bộ cài `SetupSTM32CubeProgrammer_win64.exe`, `STM32CubeIDE_2.2.0/`, và project CubeMX USB CDC gốc `stm32cubemx/TTVT/`. |
 
 ### 6.2. Cài đặt 1 lần trên máy mới & Đấu nối 5 dây
-1. **Cài STM32CubeProgrammer**: Chạy [SetupSTM32CubeProgrammer_win64.exe](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/stm32/SetupSTM32CubeProgrammer_win64.exe) theo mặc định.
+1. **Cài STM32CubeProgrammer**: Chạy [SetupSTM32CubeProgrammer_win64.exe](stm32/SetupSTM32CubeProgrammer_win64.exe) theo mặc định.
 2. **Cài driver `CP210x`**: Tải *CP210x Universal Windows Driver* tại https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers?tab=downloads $\rightarrow$ giải nén $\rightarrow$ chuột phải `silabser.inf` chọn **Install**.
-3. **Nối 5 dây** (rút cáp trước khi nối, tham chiếu [so_do_noi_5_day.png](file:///E:/Project/Th%C3%B4ng%20tin%20v%C3%B4%20tuy%E1%BA%BFn/KET_QUA_THUC_NGHIEM_MOI/so_do_noi_5_day.png)):
+3. **Nối 5 dây** (rút cáp trước khi nối, tham chiếu [so_do_noi_5_day.png](KET_QUA_THUC_NGHIEM_MOI/so_do_noi_5_day.png)):
    - Dây 1: `EN` (ESP32) $\leftrightarrow$ `GND` (ESP32)
    - Dây 2: `GND` (ESP32) $\leftrightarrow$ `GND` (STM32)
    - Dây 3: `VIN` (ESP32) $\leftrightarrow$ `5V` (STM32)
@@ -616,10 +627,13 @@ head(T, 5)
 rms(T.Difference)
 max(abs(T.Difference))
 
-% 3. Kiểm tra tổng 51 hệ số FIR phải đúng bằng 1.0000
+% 3. Nạp lại b và fs từ file .mat (vì run_stm32_fir_usb.m gọi clear; clc;)
+load("simulation_output/simulation_results.mat", "b", "fs");
+
+% 4. Kiểm tra tổng 51 hệ số FIR phải đúng bằng 1.0000
 sum(b)
 
-% 4. Kiểm tra độ suy hao của bộ lọc đúng tại tần số nhiễu 2000 Hz
+% 5. Kiểm tra độ suy hao của bộ lọc đúng tại tần số nhiễu 2000 Hz
 20*log10(abs(freqz(b, 1, [250 600 1000 2000], fs)))
 ```
 *(Lệnh 4 sẽ in ra 4 số dB ứng với 250 Hz, 600 Hz, 1000 Hz và 2000 Hz: tại `250 Hz` và `600 Hz` gần `0 dB` — đi qua nguyên vẹn; tại `1000 Hz` là `-6 dB` — điểm cắt; tại `2000 Hz` là `-60.95 dB` — bị triệt tiêu hơn 1000 lần về biên độ!)*
@@ -671,7 +685,7 @@ sum(b)
    - *Trả lời*: Bộ đệm vòng chỉ cần xoay con trỏ ghi `% 51`, tránh tốn CPU dịch chuyển 50 phần tử mỗi mẫu. Giữ nguyên mảng qua 125 gói giúp bộ lọc không bị đứt quãng tại ranh giới mỗi gói 64 mẫu, còn xóa mảng về `0` khi `sequence == 0` đảm bảo mỗi lần chạy lại MATLAB luôn có trạng thái ban đầu sạch giống hàm `filter()` của MATLAB.
 
 10. **Tại sao trong firmware lại chuyển từ dao động nội `HSI 16 MHz` sang thạch anh ngoài `HSE 25 MHz`?**
-    - *Trả lời*: Thực nghiệm cho thấy `HSI` bị trôi tần số nhẹ vài %, làm sai nhịp lấy mẫu ở cuối khung UART `115200 bps` khiến bit 7 bị lật từ `0` thành `1` (`0x54 -> 0xD4`). Khi chuyển sang thạch anh ngoài `HSE 25 MHz` (`96.000 MHz`, `BRR=833`, 2 stop bits TX), sai số baud chỉ còn `+0.04%`, truyền **125/125 gói đạt 0 lỗi bit**.
+    - *Trả lời*: Thực nghiệm với `HSI` ở `115200 bps` xuất hiện lỗi lật duy nhất bit 7 (`0x54 -> 0xD4`, `0x55 -> 0xD5`, `0x40 -> 0xC0`), phù hợp giả thuyết cộng gộp sai lệch tốc độ tương đối (từ trôi `HSI` theo nhiệt độ/điện áp + dung sai `CP2102`/sườn xung; để vượt từ tâm lấy mẫu bit 7 tại `8.5 T_bit` sang biên Stop tại `9.0 T_bit` cần tổng sai lệch `> +5.88%`). Khi chuyển sang thạch anh ngoài `HSE 25 MHz` (`96.000 MHz`, `BRR=833`, 2 stop bits TX), sai số baud danh định chỉ còn `+0.04%`, truyền **125/125 gói đạt 0 lỗi bit**.
 
 11. **Tại sao nối `EN` xuống `GND` trên ESP32 và nối thẳng `TX0` với `PA9`?**
     - *Trả lời*: Nối `EN` xuống `GND` giữ chip ESP32 tắt hoàn toàn (chân ở trạng thái High-Z), để lại IC cầu `CP2102` làm mạch USB–UART `3.3 V` thuần túy. Còn nhãn `TX0` trên bo ESP32 là TX của chip ESP32 nên trên mạch in nó nối thẳng vào chân `RXD` của `CP2102`, do đó nối vào `PA9` (`USART1_TX` của STM32) chính là nối chéo `TX -> RX`.

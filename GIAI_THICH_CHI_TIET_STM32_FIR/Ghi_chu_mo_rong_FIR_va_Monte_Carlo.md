@@ -4,7 +4,7 @@
 
 **Khi quay lại thực hành**, hãy bắt đầu bằng [ba câu hỏi về bộ lọc](#hoi-dap), sau đó xem [ví dụ tạo dữ liệu ngẫu nhiên](#vi-du) và [danh sách việc cần làm](#thuc-hanh). Phần đầu giải thích vì sao mỗi phép thử đáng thực hiện. File đề xuất đi kèm chứa các lệnh build, nạp, đo và khôi phục firmware.
 
-> **Phân biệt kết quả đã có và kế hoạch.** Đã có bản ghi STM32 gốc 8.000 mẫu, kết quả MATLAB so sánh thiết kế, Doppler và BPSK. Hai bản firmware đo chu kỳ đã được biên dịch thử. Chưa có số đo DWT trên bo, kết quả HIL Doppler/BPSK mới, phép thu ADC vật lý hay thống kê Monte Carlo. Code ngẫu nhiên ở cuối chỉ là ví dụ để thực hành sau.
+> **Phân biệt kết quả đã có và kế hoạch.** Đã có bản ghi STM32 gốc 8.000 mẫu, kết quả MATLAB so sánh thiết kế, **số đo DWT trên bo** (hard/soft), **Monte Carlo** (`300` lượt sim + `15` lượt HIL), **Doppler** (sim + HIL) và **BPSK** (sim + HIL) trong `THUC_HANH_MO_RONG/Matlab/simulation_output/extensions/`. Chỉ riêng phép thu **`ADC1 + TIM3 + DMA` vật lý** là chưa đo trên bo. Theo **Phương án 1**, báo cáo chính tập trung vào **Bài gốc + So sánh 7 thiết kế + Monte Carlo + DWT** (loại Doppler và BPSK khỏi báo cáo chính vì giới hạn mô hình băng gốc).
 
 ## 1. Đồ án đã chứng minh được gì?
 
@@ -76,7 +76,11 @@ Thời gian (µs/mẫu) = ΔC / 64 / 96
 Tải tại 8 kHz (%)  = 100 × ΔC / 768.000
 ```
 
-Ví dụ **giả định** ΔC = 24.576 cho 384 chu kỳ/mẫu, tức 4 µs và 3,2% ngân sách. Con số 2–5 µs trong cẩm nang cũng chỉ là ước tính cho tới khi đo. Nếu xử lý trung bình 150 µs/mẫu trong thời gian dài, dữ liệu tới nhanh hơn tốc độ xử lý và có thể đầy bộ đệm.
+Ví dụ **giả định** ΔC = 24.576 cho 384 chu kỳ/mẫu, tức 4 µs và 3,2% ngân sách. **Số đo DWT thực tế** trên STM32F411 (bao gồm quy đổi ADC, `% 51`, làm tròn và đóng gói byte, không tính chờ UART) đạt:
+- **Hard-float**: trung vị `59.816` chu kỳ/khối (`934,6` chu kỳ/mẫu = **`9,74 µs/mẫu`**), cực đại `59.824` chu kỳ/khối (**tải đỉnh `7,79%`**).
+- **Soft-float**: trung vị `365.903` chu kỳ/khối (**`59,55 µs/mẫu`**), cực đại `369.560` chu kỳ/khối (**tải đỉnh `48,12%`**) — nhanh gấp **`6,12×`**.
+
+Nếu xử lý trung bình 150 µs/mẫu trong thời gian dài, dữ liệu tới nhanh hơn tốc độ xử lý và có thể đầy bộ đệm.
 
 - **Hard-float** dùng phần cứng FPU. **Soft-float** dùng các phép toán phần mềm. Giữ nguyên CPU, dữ liệu, thuật toán, clock và tối ưu, chỉ đổi cấu hình tính số thực.
 - Mẫu đo trong Mục 3 của file đề xuất bao gồm giải mã ADC, FIR và đóng gói kết quả, không tính thời gian chờ UART. Muốn đo riêng FIR cần thu hẹp vị trí đặt bộ đếm.

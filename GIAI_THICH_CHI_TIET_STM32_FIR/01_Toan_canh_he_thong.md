@@ -354,9 +354,9 @@ Một giây là độ dài bản ghi. Sáu giây là thời gian hệ thống c�
 | Hai chiều | 16.875 + 32.875 | 49.750 byte ≈ 48,6 KiB |
 | Truyền tuần tự | Giả sử 10 bit/byte đi và 11 bit/byte về, chia 115.200 | ≈ 4,60 s |
 | Phần ngoài truyền và tính FIR | Cẩm nang ghi tổng khoảng 6,04 s. Script có pause(1.0) trước vòng gửi. Không có mốc đo riêng từng phần | Khoảng 1,4 s nếu tính trên cùng khoảng đo |
-| Tính FIR | 8.000 × 2–5 µs theo ước tính tài liệu | 0,016–0,040 s |
+| Tính FIR | 8.000 × 9,74 µs (đo DWT hard-float thật, gồm quy đổi ADC + FIR + đóng gói) | ~0,078 s |
 
-Một mẫu mới cách mẫu trước 125 µs trên trục tín hiệu. Nếu phép tính chỉ tốn 2–5 µs thì riêng FIR có đủ thời gian. Tuy nhiên, dữ liệu đầu vào 8.000 × 2 = 16.000 byte/s đã vượt khả năng truyền khoảng 11.520 byte/s ở 115.200 baud, 10 bit/byte. Để xác nhận toàn hệ thống thời gian thực cần đo với nguồn lấy mẫu thực, Timer, ADC và cách vận chuyển dữ liệu phù hợp.
+Một mẫu mới cách mẫu trước 125 µs trên trục tín hiệu. Số đo DWT hard-float thật đạt trung vị 9,74 µs/mẫu (934,6 chu kỳ/mẫu, tải đỉnh 7,79% ngân sách 125 µs/mẫu), nên riêng phần xử lý đủ thời gian. Tuy nhiên, dữ liệu đầu vào 8.000 × 2 = 16.000 byte/s đã vượt khả năng truyền khoảng 11.520 byte/s ở 115.200 baud, 10 bit/byte. Để xác nhận toàn hệ thống thời gian thực cần đo với nguồn lấy mẫu thực, Timer, ADC và cách vận chuyển dữ liệu phù hợp.
 
 ## 1.5. Lúc nào phải nạp lại chương trình?
 

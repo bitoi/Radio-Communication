@@ -498,6 +498,7 @@ bands = [100 800 1200 3500; 800 999 1200 3500; 100 800 100 1000];
 labels = ["A","B","C"];
 group = repelem(labels(:),N);
 codes = zeros(8000,3*N,'uint16');
+cleanFiltered = zeros(size(codes));
 M = nan(3*N,7);
 P = @(u) mean(u(52:end).^2);
 for r = 1:3*N
@@ -518,6 +519,7 @@ for r = 1:3*N
     codes(:,r) = uint16(round(min(3.3,max(0,v))*4095/3.3));
     x = (double(codes(:,r))*3.3/4095-1.65)/g;
     yd = filter(S.b,1,d);
+    cleanFiltered(:,r) = yd;
     y = filter(S.b,1,x);
     si = 10*log10(P(d)/P(x-d));
     so = 10*log10(P(yd)/P(y-yd));
@@ -529,7 +531,7 @@ R.Group = group;
 out = fullfile("simulation_output","extensions","monte_carlo");
 if ~isfolder(out), mkdir(out); end
 writetable(R,fullfile(out,"sim.csv"))
-save(fullfile(out,"inputs.mat"),"R","codes","bands","N","S")
+save(fullfile(out,"inputs.mat"),"R","codes","bands","N","S","cleanFiltered")
 for name = labels
     rows = R.Group==name & R.Clipped==0;
     gain = R.Gain_dB(rows);
@@ -833,7 +835,7 @@ dest = fullfile(fileparts(pwd),"hoan_tat_"+string(datetime("now","Format","yyyyM
 assert(~isfolder(dest))
 [ok,msg] = copyfile(pwd,dest);
 assert(ok,"%s",msg)
-disp(fullfile(pwd,dest))
+disp(dest)
 ```
 
 Ghi kèm tên COM, ngày, phiên bản MATLAB, clock, firmware từng phần và các bài chưa chạy. Bản `hoan_tat_...` nằm cạnh `mo_rong_...`, gồm cả script Monte Carlo nếu bạn đã lưu nó vào thư mục làm việc. Không điền NaN thành 0.

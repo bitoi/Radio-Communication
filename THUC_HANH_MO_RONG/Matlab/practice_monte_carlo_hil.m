@@ -22,7 +22,7 @@ outputs = nan(8000,height(H));
 P = @(u) mean(u(52:end).^2);
 for k = 1:height(H)
     yd = data.cleanFiltered(:,pick(k));
-    [ref,z] = fir_extension_run(codes(:,pick(k)),S.b,port);
+    [ref,z] = fir_extension_run(codes(:,pick(k)),S.b,port,false,S.voltsPerSignalUnit);
     assert(numel(z)==8000 && all(isfinite(z)))
     assert(abs(10*log10(P(yd)/P(ref-yd))-H.SNRout(k))<1e-8,"Sai tin hieu tham chieu")
     outputs(:,k) = z;

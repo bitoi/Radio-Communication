@@ -150,7 +150,11 @@ Cẩm nang ghi cấu hình biên dịch `-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mflo
 
 ### Vì sao chưa thể tuyên bố cả hệ thống chạy trực tuyến 8 kHz?
 
-Cẩm nang ước tính riêng FIR khoảng 2–5 µs/mẫu, tương ứng 192–480 chu kỳ ở 96 MHz. Đây là ước tính, chưa phải số chu kỳ đo lại. Để xác nhận có thể đo bộ đếm chu kỳ DWT quanh hàm hoặc bật/tắt một chân GPIO dự phòng rồi đo độ rộng xung. Cần ghi cả thời gian lớn nhất dưới tải đại diện, không chỉ lấy trung bình. Loại thời gian chờ UART ra khi đo riêng FIR.
+Số đo thực tế bằng bộ đếm chu kỳ `DWT->CYCCNT` (trong `THUC_HANH_MO_RONG/Matlab/simulation_output/extensions/bench/summary.csv`, `96 MHz`) cho kết quả:
+- **Hard-float (`-mfloat-abi=hard`)**: trung vị `59.816` chu kỳ/khối 64 mẫu (`934,6` chu kỳ/mẫu = **`9,74 µs/mẫu`**), cực đại `59.824` chu kỳ/khối (**tải đỉnh `7,79%`** quỹ `125 µs/mẫu`).
+- **Soft-float (`-mfloat-abi=soft`)**: trung vị `365.903` chu kỳ/khối (**`59,55 µs/mẫu`**), cực đại `369.560` chu kỳ/khối (**tải đỉnh `48,12%`**) — FPU cứng nhanh gấp **`6,12×`**.
+
+Vùng đo bao gồm cả quy đổi ADC, phép `% 51` lặp 51 lần/mẫu, làm tròn và xếp byte kết quả (không tính thời gian chờ UART). Riêng `bench_soft.csv`, khối 0 chỉ tốn `321.995` chu kỳ (~12% thấp hơn mức ổn định `~365.900`) vì `sequence == 0` xóa `firHistory` về `0` nên phép nhân-cộng với `0` ở soft-float nhanh hơn ở 50 mẫu đầu — do đó dùng trung vị là hợp lý. Để tối ưu thêm có thể thay `% 51` bằng dịch con trỏ hoặc dùng `arm_fir_f32()` của CMSIS-DSP.
 
 Tính riêng giới hạn đường truyền đã đủ thấy vấn đề.
 
@@ -230,7 +234,7 @@ Vòng `while (1)` đọc SR liên tục. Đây là polling, tức CPU tự hỏi
 | TXE | Thanh ghi dữ liệu phát có thể nhận byte tiếp theo |
 | TC | Đã hoàn tất truyền, kể cả phần cuối trên đường dây |
 
-Chi tiết dễ bỏ qua trong code thật. Khi có cờ lỗi, chương trình đọc DR sau SR. Nếu SR đồng thời báo RXNE, byte vẫn được đưa vào `FIR_FeedByte`. Không có bộ đếm lỗi UART được gửi cho MATLAB trong giao thức hiện tại.
+Chi tiết dễ bỏ qua trong code thật. Khi có cờ lỗi (`ORE | FE | NE | PE`), chương trình đọc DR sau SR. Nếu SR đồng thời báo RXNE, byte `dummy` vẫn được đưa vào `FIR_FeedByte`. Ở hướng cải tiến, nên **bỏ byte lỗi và gọi `FIR_ResetParser()`** để tránh nhiễm dữ liệu rác vào khung. Không có bộ đếm lỗi UART được gửi cho MATLAB trong giao thức hiện tại.
 
 ### Chặng 3 · Ghép từng byte thành gói
 
@@ -238,11 +242,11 @@ Chi tiết dễ bỏ qua trong code thật. Khi có cờ lỗi, chương trình 
 
 Khi đủ 7 byte, đọc count. Nếu bằng 0 hoặc lớn hơn 64 thì đặt lại bộ ghép khung. Nếu hợp lệ, tính chiều dài dự kiến. Khi đủ đúng số byte, gọi hàm xử lý. Firmware sao lại sequence và count. Phía MATLAB kiểm tra cả OUT1, sequence và count trước khi đọc thân phản hồi.
 
-**Giới hạn kiểm tra.** Firmware không tự kiểm tra sequence phải tăng liên tiếp. Giao thức chưa có CRC cho dữ liệu và không tự gửi lại khi lỗi. Tiêu đề đúng chưa đủ chứng minh từng bit dữ liệu đúng. Đối chiếu đầu ra với MATLAB bổ sung một phép kiểm tra độc lập.
+**Giới hạn kiểm tra.** Firmware không tự kiểm tra sequence phải tăng liên tiếp, chưa có **inter-byte timeout** (nếu mất byte giữa gói `requestIndex` có thể bị kẹt), giao thức chưa có CRC cho dữ liệu và không tự gửi lại khi lỗi. Tiêu đề đúng chưa đủ chứng minh từng bit dữ liệu đúng. Đối chiếu đầu ra với MATLAB bổ sung một phép kiểm tra độc lập.
 
 ### Chặng 4 · Gửi phản hồi
 
-[UART1_SendBuffer](../KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L206) chờ TXE rồi ghi một byte vào DR. Sau byte cuối, hàm chờ TC. Có thể hình dung TXE là chỗ đặt byte mới đã trống, còn TC là byte cuối đã ra hết khỏi đường truyền.
+[UART1_SendBuffer](../KET_QUA_THUC_NGHIEM_MOI/firmware_uart_hse/main_uart.c#L206) chờ TXE rồi ghi một byte vào DR. Sau byte cuối, hàm chờ TC (cả hai vòng chờ đều là **blocking không timeout**). Có thể hình dung TXE là chỗ đặt byte mới đã trống, còn TC là byte cuối đã ra hết khỏi đường truyền.
 
 Trong lúc đợi phát, vòng chính chưa quay lại lấy gói mới. Việc MATLAB chờ phản hồi trước khi gửi tiếp giúp hai phía làm việc tuần tự.
 
