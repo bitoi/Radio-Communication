@@ -1001,66 +1001,65 @@ def main():
         # SLIDE 24: REAL-TIME DWT BENCHMARK
         s24 = prs.slides.add_slide(layout_body)
         set_slide_number(s24, 24)
-        set_title(s24, "ĐO HIỆU NĂNG THỜI GIAN THỰC (DWT->CYCCNT, 96 MHz)", size=22.5)
+        set_title(s24, "ĐO TỐC ĐỘ XỬ LÝ THỜI GIAN THỰC TRÊN STM32 (96 MHz)", size=22.5)
 
         add_pic_fit(s24, os.path.join(HINH_DIR, "benchmark_dwt.png"), 0.42, 1.08, 7.65, 5.05)
         add_textbox(s24, 0.45, 6.16, 7.60, 0.30,
-                    "Ngân sách ở fs = 8 kHz: 125 µs/mẫu (12.000 chu kỳ/mẫu, 768.000 chu kỳ/khối 64 mẫu).",
+                    "Mỗi mẫu có tối đa 125 µs để xử lý (tương ứng 768.000 chu kỳ cho mỗi gói 64 mẫu ở 96 MHz).",
                     size=10, italic=True, color=GRAY_TEXT, align=PP_ALIGN.CENTER)
 
         add_styled_table(
-            s24, 8.26, 1.12, 4.62, 1.88,
-            col_widths=[1.48, 1.57, 1.57],
-            headers=["Chỉ số", "Hard-float", "Soft-float"],
+            s24, 8.26, 1.12, 4.62, 1.65,
+            col_widths=[1.66, 1.48, 1.48],
+            headers=["Chỉ số", "Bật FPU (Hard)", "Tắt FPU (Soft)"],
             rows=[
-                ["Trung vị/khối", "59.816 cyc", "365.903 cyc"],
-                ["Cực đại/khối",  "59.824 cyc", "369.560 cyc"],
-                ["Thời gian/mẫu", "9,74 µs",    "59,55 µs"],
-                ["Tải đỉnh",      "7,79%",      "48,12%"],
+                ["Chu kỳ / gói 64 mẫu", "59.816",  "365.903"],
+                ["Thời gian / mẫu",     "9,74 µs", "59,55 µs"],
+                ["Tải CPU",             "7,79%",   "48,12%"],
             ],
-            font_size=10.5,
-            highlight_row=2,
+            font_size=10.8,
+            highlight_row=1,
         )
 
-        add_rect(s24, 8.26, 3.22, 4.62, 3.22, fill=BG_BLUE, rounded=True)
-        add_textbox(s24, 8.50, 3.36, 4.14, 0.62, "6,12×", size=34, bold=True, color=RED, align=PP_ALIGN.CENTER)
-        add_textbox(s24, 8.50, 3.98, 4.14, 0.40, "Tăng tốc nhờ FPU cứng fpv4-sp-d16", size=12, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
-        add_rich_bullets(s24, 8.50, 4.46, 4.14, 1.84, [
-            ("Dư địa CPU lớn: ", "Chỉ dùng 7,79% quỹ 125 µs (còn dư > 92% cho ADC, truyền thông)."),
-            ("Phạm vi đo: ", "Gồm đổi ADC, FIR (% 51), scale ×10.000, làm tròn và xếp byte."),
-            ("Lưu ý block 0: ", "Soft-float nhanh hơn ~12% ở gói đầu do firHistory = 0 → dùng trung vị."),
-        ], size=10.5, space_after=4.5, line_spacing=1.18)
+        add_rect(s24, 8.26, 2.98, 4.62, 3.46, fill=BG_BLUE, rounded=True)
+        add_textbox(s24, 8.50, 3.16, 4.14, 0.62, "6,12×", size=34, bold=True, color=RED, align=PP_ALIGN.CENTER)
+        add_textbox(s24, 8.50, 3.78, 4.14, 0.40, "Nhanh hơn nhờ bật bộ tính số thực FPU", size=12, bold=True, color=NAVY, align=PP_ALIGN.CENTER)
+        add_rich_bullets(s24, 8.50, 4.28, 4.14, 1.98, [
+            ("Dư hơn 92% CPU: ", "Chỉ tốn 9,74 µs trong giới hạn 125 µs/mẫu (7,79%), đủ chạy thời gian thực."),
+            ("Cách đo: ", "Dùng bộ đếm chu kỳ phần cứng (DWT) đo trọn bước xử lý 64 mẫu, không tính truyền UART."),
+            ("Gói đầu (tắt FPU): ", "Nhanh hơn ~12% do bộ nhớ lọc ban đầu bằng 0 → dùng giá trị trung vị để so sánh."),
+        ], size=11.0, space_after=6, line_spacing=1.20)
 
         # SLIDE 25: BENCHMARK COMPARISON WITH ST ANs & IEEE PAPERS
         s25 = prs.slides.add_slide(layout_body)
         set_slide_number(s25, 25)
-        set_title(s25, "ĐỐI CHIẾU VỚI TÀI LIỆU CHUẨN HÃNG VÀ BÀI BÁO IEEE", size=23)
+        set_title(s25, "ĐỐI CHIẾU KẾT QUẢ VỚI TÀI LIỆU ST VÀ BÀI BÁO IEEE", size=23)
 
         add_styled_table(
             s25, 0.48, 1.24, 12.37, 4.10,
-            col_widths=[2.45, 3.20, 3.55, 3.17],
-            headers=["Tiêu chí đối chiếu", "Đề tài hiện tại\n(STM32F411 @ 96 MHz)", "Tài liệu chuẩn hãng &\nnghiên cứu IEEE", "Nhận xét kỹ thuật"],
+            col_widths=[2.15, 3.25, 3.45, 3.52],
+            headers=["Nội dung so sánh", "Kết quả của nhóm", "Tài liệu tham khảo", "Nhận xét dễ hiểu"],
             rows=[
-                ["Chu kỳ / tap / mẫu",
-                 "934,6 chu kỳ/mẫu ≈ 18,3 chu kỳ/tap\n(C trực tiếp, % 51, 2 VDIV, đóng gói)",
-                 "ST AN4841 (Hình 12, tr. 20):\narm_fir_f32 (-O3, 29 tap, 320 mẫu)\n→ 23.483 cyc ≈ 2,53 chu kỳ/tap",
-                 "Tải đỉnh vẫn chỉ 7,79%; dư địa tối ưu thêm ~5–7× nếu chuyển sang CMSIS-DSP."],
-                ["Tăng tốc FPU\n(Hard vs Soft)",
-                 "6,12× (9,74 µs vs 59,55 µs)\ntrên vòng đo hỗn hợp số thực + nguyên",
-                 "ST AN4044 (Bảng 8 tr. 16, Bảng 10 tr. 22):\ntác vụ thuần float trên STM32F4\ntăng tốc 12,20× – 12,71×",
-                 "Nhất quán định luật Amdahl do vùng đo chứa các lệnh số nguyên (% 51, ghép/tách byte)."],
-                ["Quy trình FIR/IIR &\nsai số lượng tử hóa",
-                 "MATLAB → header .h;\nRMSE = 2,880×10⁻⁵\n(sàn lý thuyết 2,887×10⁻⁵)",
-                 "Sim, Lendek, Dobra\n(IEEE AQTR 2022; ICSTCC 2023):\nADC 12-bit, σ² = q²/12, sai số bậc 10⁻⁴",
-                 "Quy trình thiết kế và mô hình sai số lượng tử khớp chuẩn công bố IEEE cùng dòng."],
+                ["Tốc độ lọc FIR",
+                 "~18,3 chu kỳ / hệ số\n(code C tự viết, gồm cả đổi ADC và đóng gói)",
+                 "ST AN4841:\n~2,53 chu kỳ / hệ số\n(dùng thư viện tối ưu CMSIS-DSP)",
+                 "Tải hiện tại đã thấp (7,79%); nếu chuyển sang thư viện hãng có thể nhanh thêm 5–7 lần."],
+                ["Hiệu quả bật FPU",
+                 "Nhanh gấp 6,12 lần\n(9,74 µs so với 59,55 µs / mẫu)",
+                 "ST AN4044:\nNhanh gấp 12,2 – 12,7 lần\n(chỉ đo phép tính số thực thuần)",
+                 "Hợp lý: code của nhóm có thêm các bước số nguyên ngoài FPU nên mức tăng tốc thấp hơn."],
+                ["Quy trình & sai số",
+                 "Xuất hệ số MATLAB → file .h;\nRMSE = 2,88×10⁻⁵ (khớp sàn lý thuyết)",
+                 "Sim và cộng sự (IEEE 2022, 2023):\nXuất hệ số từ MATLAB, mô hình sai số ADC 12-bit",
+                 "Cách triển khai và mức độ chính xác tương đồng với các bài báo cùng chủ đề."],
             ],
-            font_size=11.5,
+            font_size=12.0,
             col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.LEFT],
         )
 
-        add_rect(s25, 0.48, 5.58, 12.37, 0.80, fill=BG_BLUE, rounded=True)
-        add_textbox(s25, 0.78, 5.62, 11.77, 0.72,
-                    "Kết luận đối chiếu: Cả hiệu năng CPU, hệ số tăng tốc FPU lẫn mô hình sai số lượng tử hóa đều nhất quán với ST AN4841/AN4044 và các bài báo IEEE. Kiểm chứng HIL số bổ sung khả năng đo RMSE chính xác tới 10⁻⁵ theo từng mẫu.",
+        add_rect(s25, 0.48, 5.56, 12.37, 0.82, fill=BG_BLUE, rounded=True)
+        add_textbox(s25, 0.78, 5.60, 11.77, 0.74,
+                    "Tóm lại: Tốc độ xử lý, mức tăng tốc khi bật FPU và độ chính xác của đề tài đều nhất quán với tài liệu hãng ST và các bài báo IEEE đã công bố.",
                     size=12.5, bold=True, color=NAVY, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, line_spacing=1.22)
 
         # SLIDE 26: SYSTEM LIMITATIONS

@@ -169,22 +169,22 @@
 *(Chuyển sang Slide 23)*
 > Từ mỗi nhóm A, B, C, nhóm chọn 5 lượt đại diện tại các phân vị `0%, 25%, 50%, 75%, 100%` (tổng **15 lượt**) để chạy HIL trực tiếp trên `STM32F411`. Cả **15/15 lượt đều đạt** ngưỡng `RMSE < 10⁻⁴`, nằm trong dải **`2,848` đến `2,924 × 10⁻⁵`**. Ngay cả ở nhóm C khi SNR ít cải thiện, vi điều khiển vẫn thực thi chính xác thuật toán lọc. Phạm vi kết luận dừng ở 15 lượt đại diện đã đo qua bo.
 
-### Slide 24 — Đo chu kỳ bằng `DWT->CYCCNT` (Hard vs Soft) (~1 phút)
+### Slide 24 — Đo tốc độ xử lý thời gian thực (~55 giây)
 *(Chuyển sang Slide 24)*
-> Ở tần số lấy mẫu `8.000 Hz`, mỗi mẫu có ngân sách thời gian là **`125 µs`**, tương ứng **`768.000` chu kỳ CPU** cho mỗi khối 64 mẫu ở xung nhịp `96 MHz`. Nhóm sử dụng bộ đếm chu kỳ phần cứng **`DWT->CYCCNT`** đặt quanh toàn bộ vòng xử lý khối (gồm đổi ADC, tích chập FIR có `% 51`, nhân `10.000`, làm tròn và xếp byte; không tính thời gian truyền UART) để đo hai bản biên dịch **Hard-float** và **Soft-float**.
+> Câu hỏi tiếp theo là STM32 có lọc kịp tốc độ **`8.000` mẫu/giây** hay không. Ở tần số này, cứ mỗi **`125 µs`** lại có một mẫu mới, nên chip cần xử lý xong trước khoảng thời gian đó.
 >
-> Kết quả thực đo trên 125 khối cho thấy:
-> - Bản **Hard-float (FPU)** tốn trung vị **`59.816` chu kỳ/khối**, tức **`9,74 µs/mẫu`**, tải đỉnh **`7,79%`** — vẫn còn dư hơn `92%` thời gian CPU cho các tác vụ khác.
-> - Bản **Soft-float** tốn trung vị **`365.903` chu kỳ/khối**, tức **`59,55 µs/mẫu`**, tải đỉnh **`48,12%`**. Như vậy FPU phần cứng giúp tăng tốc khoảng **`6,12` lần**.
+> Nhóm dùng bộ đếm chu kỳ phần cứng có sẵn trong STM32 (`DWT`) để đo riêng thời gian chip xử lý gói 64 mẫu (không tính thời gian truyền UART), rồi so sánh giữa bản **bật FPU** và bản **tắt FPU**:
+> - Khi **bật FPU**, chip chỉ tốn **`9,74 µs/mẫu`**, tức tải CPU là **`7,79%`** — vẫn còn dư hơn `92%` thời gian cho các tác vụ khác.
+> - Khi **tắt FPU**, chip tốn **`59,55 µs/mẫu`**, tải CPU là **`48,12%`**. Như vậy bật FPU giúp xử lý nhanh hơn **`6,12` lần**.
 >
-> Trên đồ thị góc trên trái, khối đầu tiên (`seq = 0`) của bản soft-float thấp hơn khoảng `12%` so với mức ổn định. Nguyên nhân là `firHistory` được xóa về 0 ở đầu lượt nên 50 mẫu đầu có nhiều phép nhân với 0 mà thư viện soft-float xử lý nhanh hơn; do đó nhóm dùng giá trị trung vị để tính hệ số tăng tốc.
+> Trên đồ thị góc trên trái, gói đầu tiên của bản tắt FPU thấp hơn khoảng `12%` vì lúc mới bắt đầu, bộ nhớ lọc còn bằng 0 nên phép nhân với 0 chạy nhanh hơn. Do đó nhóm lấy giá trị trung vị để so sánh cho công bằng.
 
-### Slide 25 — Đối chiếu với ST AN4841, AN4044 và bài báo IEEE (~45 giây)
+### Slide 25 — Đối chiếu với tài liệu ST và bài báo IEEE (~45 giây)
 *(Chuyển sang Slide 25)*
-> Để đánh giá mức độ hợp lý của kết quả, nhóm đối chiếu với hai tài liệu ứng dụng chuẩn của STMicroelectronics và hai công bố IEEE cùng chủ đề:
-> - Theo **ST AN4841**, hàm tối ưu `arm_fir_f32` (`-O3`) đạt khoảng **`2,53` chu kỳ/tap**, trong khi vòng lặp C trực tiếp của nhóm đạt khoảng **`18,3` chu kỳ/tap** do bao gồm thêm 51 phép chia dư `% 51`, 2 phép chia `VDIV` khi quy đổi ADC và đóng gói byte. Điều này cũng cho thấy nếu chuyển sang CMSIS-DSP thì có thể tối ưu thêm khoảng `5–7` lần.
-> - Theo **ST AN4044**, với tác vụ thuần dấu phẩy động trên STM32F4, FPU tăng tốc khoảng **`12,2` đến `12,7` lần**. Do vùng đo của nhóm có cả các lệnh số nguyên nên mức **`6,12×`** phù hợp với định luật Amdahl.
-> - Về quy trình xuất hệ số `.h` từ MATLAB và mô hình sai số lượng tử hóa ADC 12-bit (`σ² = q²/12`), đề tài tương đồng với các công bố của **Sim, Lendek và Dobra (IEEE AQTR 2022, ICSTCC 2023)**.
+> Để xem các con số vừa đo có hợp lý không, nhóm đối chiếu với hai tài liệu hướng dẫn của hãng ST và hai bài báo IEEE cùng chủ đề:
+> - **Về tốc độ lọc:** Theo tài liệu **ST AN4841**, khi dùng thư viện tối ưu sẵn của hãng (`CMSIS-DSP`) thì chỉ tốn khoảng **`2,53` chu kỳ** cho mỗi hệ số. Code C nhóm tự viết tốn khoảng **`18,3` chu kỳ** mỗi hệ số vì gộp thêm cả bước đổi mã ADC và đóng gói dữ liệu. Tải hiện tại đã thấp (`7,79%`), nhưng điều này cũng cho thấy nếu dùng thư viện của hãng thì có thể nhanh thêm khoảng **5 đến 7 lần**.
+> - **Về hiệu quả bật FPU:** Tài liệu **ST AN4044** đo riêng các phép tính số thực thuần túy thì bật FPU nhanh hơn **`12,2` đến `12,7` lần**. Trong bài nhóm đo được **`6,12` lần** là hợp lý, vì đoạn xử lý của nhóm còn có nhiều thao tác số nguyên (như tính chỉ số mảng, tách và ghép byte) không chạy qua FPU nên không được tăng tốc.
+> - **Về quy trình và sai số:** Cách xuất hệ số từ MATLAB sang file `.h` và mô hình sai số làm tròn của nhóm tương đồng với hai bài báo IEEE năm 2022 và 2023 của nhóm tác giả **Sim, Lendek và Dobra** trên cùng dòng vi điều khiển STM32.
 
 ### Slide 26 — Hạn chế hiện tại (~40 giây)
 *(Chuyển sang Slide 26)*
