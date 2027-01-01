@@ -1,0 +1,192 @@
+\chapter{ĐÁNH GIÁ VÀ THỬ NGHIỆM}
+\section{Kết quả thiết kế và mô phỏng trên MATLAB}
+Kịch bản \code{Thongtinvotuyen.m} tạo $8.000$ mẫu tín hiệu trên đoạn $1{,}0\,\mathrm{s}$, thực hiện lượng tử hóa ADC 12-bit và lọc bằng bộ lọc FIR Hamming bậc 50 (51 hệ số). Hình~\ref{fig:mat_time} trình bày dạng sóng trong $40\ms$ đầu: đường xám (đầu vào ADC) bị phủ dày các gợn nhanh do giao thoa $2.000\Hz$ (chu kỳ $0{,}5\ms$, tức $4$ mẫu) và nhiễu trắng; sau khi lọc và bù trễ nhóm đúng $25$ mẫu ($3{,}125\ms$), đường xanh bám sát dạng sóng sạch ban đầu. Phần dao động nhỏ còn lại xuất phát từ thành phần nhiễu trắng nằm trong dải thông $0\text{--}1.000\Hz$.
+
+\hinhanh{0.93}{01_tin_hieu}{Tín hiệu sạch, đầu vào ADC 12-bit có nhiễu và đầu ra sau lọc FIR đã bù trễ 25 mẫu (40 ms đầu)}{fig:mat_time}
+
+\hinhanh{0.93}{02_dap_ung_tan_so}{Đáp ứng biên độ tuyến tính, độ lợi dB và pha của bộ lọc FIR Hamming 51 hệ số}{fig:mat_freq}
+
+Hình~\ref{fig:mat_freq} cho thấy đáp ứng biên độ phẳng trong dải thông $0\text{--}800\Hz$ với độ gợn đỉnh--đỉnh chỉ $0{,}3135\dB$, rơi qua điểm $-6\dB$ tại $f_c = 1.000\Hz$ và đạt suy hao tối thiểu $29{,}759\dB$ từ $1.200\Hz$ trở đi. Đặc biệt, đường pha là một đường thẳng trong toàn bộ dải thông, xác nhận đặc tính pha tuyến tính chính xác. Trên phổ biên độ một phía (Hình~\ref{fig:mat_fft}), hai vạch tín hiệu hữu ích tại $250\Hz$ và $600\Hz$ được bảo toàn nguyên vẹn ($+0{,}0078\dB$ và $+0{,}0122\dB$), trong khi vạch giao thoa mạnh tại $2.000\Hz$ bị suy giảm sâu $-60{,}951\dB$ và nền nhiễu trắng ngoài dải bị kéo xuống rõ rệt.
+
+\hinhanh{0.93}{03_pho_fft}{Phổ biên độ một phía (FFT 8.000 mẫu, độ phân giải 1 Hz) trước và sau khi lọc FIR}{fig:mat_fft}
+
+Hình~\ref{fig:mat_taps} biểu diễn đáp ứng xung đối xứng gương $h[k] = h[50-k]$ qua tâm $k = 25$ ($h[25] = 0{,}250199$, hai đầu $h[0] = h[50] = 0{,}000721$, tổng $\sum h[k] = 1{,}0000$). Nhờ triệt tiêu thành phần giao thoa $2.000\Hz$ và phần lớn nhiễu trắng ngoài dải, SNR tăng từ $4{,}5378\dB$ lên $20{,}5448\dB$ (Hình~\ref{fig:mat_snr}), tương đương mức cải thiện công suất khoảng $39{,}9$ lần.
+
+\hinhanh{0.90}{04_he_so_fir}{Đáp ứng xung và 51 hệ số bộ lọc FIR Hamming đối xứng qua tâm $k = 25$}{fig:mat_taps}
+\hinhanh{0.68}{05_snr}{So sánh SNR trước và sau lọc FIR trên miền ổn định (bỏ 51 mẫu đầu)}{fig:mat_snr}
+
+\begin{bang}{Tổng hợp chỉ số thiết kế và mô phỏng MATLAB của bộ lọc FIR Hamming bậc 50}{tab:mat_metrics}
+\begin{tabularx}{\linewidth}{|L{58mm}|R{32mm}|Y|}\hline
+\dam{Chỉ tiêu đánh giá} & \dam{Giá trị} & \dam{Ý nghĩa / Miền đánh giá}\\\hline
+Độ lợi tại $250\Hz$ / $600\Hz$ & $+0{,}0078$ / $+0{,}0122\dB$ & Bảo toàn gần như nguyên vẹn tín hiệu hữu ích.\\\hline
+Độ lợi tại $1.000\Hz$ ($f_c$) & $-6{,}0052\dB$ & Biên độ còn $\approx 50\%$ theo chuẩn \code{fir1}.\\\hline
+Suy hao tại tone nhiễu $2.000\Hz$ & $60{,}9510\dB$ & Biên độ nhiễu giao thoa còn $\approx 0{,}09\%$.\\\hline
+Gợn dải thông ($0\text{--}800\Hz$) & $0{,}3135\dB$ p-p & Biên độ rất phẳng trong vùng hữu ích.\\\hline
+Suy hao dải chắn tối thiểu ($\ge 1.200\Hz$) & $29{,}7590\dB$ & Điểm yếu nhất trong toàn dải chắn đánh giá.\\\hline
+SNR trước / sau lọc & $4{,}5378$ / $20{,}5448\dB$ & Bỏ 51 mẫu quá độ đầu bản ghi.\\\hline
+Cải thiện SNR ($\Delta\mathrm{SNR}$) & $+16{,}0069\dB$ & $\mathrm{SNR}_{\mathrm{out}} - \mathrm{SNR}_{\mathrm{in}}$.\\\hline
+Suy giảm nhiễu ($A_{\mathrm{noise}}$) & $16{,}0033\dB$ & Khác chỉ tiêu $\Delta\mathrm{SNR}$ (tính riêng theo RMS nhiễu).\\\hline
+Sai lệch RMS so với tín hiệu sạch & $0{,}04756$ & Trên $7.950$ mẫu căn chỉnh (TB: $-7{,}45\times 10^{-5}$).\\\hline
+\end{tabularx}
+\end{bang}
+
+Cần lưu ý phân biệt rõ hai chỉ số gần nhau trong Bảng~\ref{tab:mat_metrics}: mức suy giảm nhiễu toàn bản ghi ($A_{\mathrm{noise}} = 16{,}0033\dB$, làm tròn $16{,}00\dB$) và mức cải thiện SNR ($\Delta\mathrm{SNR} = 16{,}0069\dB$, làm tròn $16{,}01\dB$) là hai đại lượng định nghĩa khác nhau, không phải sai lệch do làm tròn.
+
+\section{Biện luận lựa chọn bộ lọc qua 7 thiết kế}
+Để làm rõ lý do chọn FIR cửa sổ Hamming bậc 50 thay vì các cửa sổ, bậc lọc hay bộ lọc IIR khác, kịch bản \code{compare\_filters.m} giữ nguyên tín hiệu đầu vào và đánh giá cả 7 thiết kế trên cùng miền ổn định từ mẫu thứ $102$ trở đi (để cả FIR bậc 100 đều hết quá độ). Bảng~\ref{tab:compare7} tổng hợp đầy đủ các chỉ tiêu đo được.
+
+\begin{bang}{So sánh định lượng 7 thiết kế bộ lọc trên cùng tín hiệu đầu vào (đo từ mẫu 102)}{tab:compare7}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{|l|r|r|r|r|r|r|r|r|}\hline
+\dam{Thiết kế} & \dam{Bậc} & \dam{Gợn (dB)} & \dam{StopMin (dB)} & \dam{Tone 2k (dB)} & \dam{SNRout (dB)} & \dam{Trễ 250 / 600} & \dam{MAC/mẫu} & \dam{Trễ FIR (ms)}\\\hline
+\code{Rect50}     & 50  & 0,883 & 23,32 & 37,48 & 20,308 & 25,00 / 25,00 & 51  & 3,125\\\hline
+\code{Hann50}     & 50  & 0,420 & 27,71 & 75,29 & 20,545 & 25,00 / 25,00 & 51  & 3,125\\\hline
+\textbf{\code{Hamming50}} & \textbf{50} & \textbf{0,314} & \textbf{29,76} & \textbf{60,95} & \textbf{20,532} & \textbf{25,00 / 25,00} & \textbf{51} & \textbf{3,125}\\\hline
+\code{Blackman50} & 50  & 0,796 & 21,17 & 85,63 & 20,620 & 25,00 / 25,00 & 51  & 3,125\\\hline
+\code{Hamming20}  & 20  & 2,468 & 12,28 & 49,86 & 20,894 & 10,00 / 10,00 & 21  & 1,250\\\hline
+\code{Hamming100} & 100 & 0,020 & 56,18 & 66,19 & 20,394 & 50,00 / 50,00 & 101 & 6,250\\\hline
+\code{Butter6}    & 6   & 0,229 & 11,15 & 45,93 & 20,202 & 4,81 / 5,77   & --  & --\\\hline
+\end{tabular}}
+\end{bang}
+
+\emph{Ghi chú về chênh lệch SNR của \code{Hamming50}:} Giá trị \code{SNRout} trong Bảng~\ref{tab:compare7} ($20{,}532\dB$) lệch rất nhẹ so với Bảng~\ref{tab:mat_metrics} ($20{,}545\dB$) do phép so sánh 7 thiết kế bỏ qua $101$ mẫu đầu (thay vì $51$ mẫu) để công bằng với FIR bậc $100$.
+
+\hinhanh{0.89}{compare_windows}{So sánh đáp ứng biên độ dB của 4 hàm cửa sổ ở cùng bậc 50}{fig:cmp_win}
+
+\textbf{Cặp 1 -- Giữ bậc 50, thay đổi hàm cửa sổ (Hình~\ref{fig:cmp_win}):} \code{Hamming50} đạt độ gợn dải thông nhỏ nhất ($0{,}314\dB$) và suy hao dải chắn tối thiểu tốt nhất ($29{,}76\dB$ từ $1.200\Hz$). Cần chú ý khi đọc cột \code{StopMin}: chỉ số này được đo cố định từ $f \ge 1.200\Hz$, do đó \code{Blackman50} ($21{,}17\dB$) bị chấm thấp hơn \code{Rect50} ($23{,}32\dB$) vì búp chính của Blackman rộng hơn (chưa rơi hết tại $1.200\Hz$), mặc dù tại vùng nhiễu xa $2.000\Hz$ Blackman suy hao vượt trội tới $85{,}63\dB$ (so với $37{,}48\dB$ của \code{Rect50}). Khi mục tiêu yêu cầu phẳng dải thông và bảo đảm suy hao đều ngay từ $1.200\Hz$, \code{Hamming50} là lựa chọn cân bằng nhất.
+
+\hinhanh{0.89}{compare_orders}{So sánh đáp ứng biên độ dB của FIR cửa sổ Hamming tại các bậc 20, 50 và 100}{fig:cmp_ord}
+
+\textbf{Cặp 2 -- Giữ cửa sổ Hamming, thay đổi bậc lọc (Hình~\ref{fig:cmp_ord}):} Bậc $20$ tuy cho \code{SNRout} cao nhất trên đúng hỗn hợp tín hiệu này ($20{,}894\dB$) nhưng lại có gợn dải thông lớn ($2{,}468\dB$) và suy hao dải chắn tối thiểu rất yếu ($12{,}28\dB$), không an toàn khi tần số nhiễu dịch về gần $1.200\Hz$. Bậc $100$ cải thiện mạnh suy hao dải chắn ($56{,}18\dB$) nhưng đòi hỏi gần gấp đôi số phép nhân--cộng ($101$ MAC/mẫu, tức $808.000$ MAC/s ở $8\kHz$) và tăng gấp đôi độ trễ nhóm ($6{,}250\ms$). Bậc $50$ ($408.000$ MAC/s, trễ $3{,}125\ms$) đạt điểm cân bằng tối ưu giữa chất lượng lọc và chi phí phần cứng.
+
+\hinhanh{0.86}{compare_fir_vs_iir_groupdelay}{So sánh độ trễ nhóm trong dải thông 0--800 Hz giữa FIR Hamming50 và IIR Butterworth bậc 6}{fig:cmp_gd}
+
+\textbf{Cặp 3 -- So sánh FIR (\code{Hamming50}) với IIR (\code{Butter6}, Hình~\ref{fig:cmp_gd}):} Bộ lọc \code{Butter6} (lưu ý \code{butter} đặt $f_c = 1.000\Hz$ tại $-3\dB$, khác với $-6\dB$ của \code{fir1}) có độ trễ nhóm thấp hơn nhưng biến thiên theo tần số ($4{,}811$ mẫu tại $250\Hz$ và $5{,}774$ mẫu tại $600\Hz$), gây méo pha tương đối với tín hiệu đa tần. Ngược lại, \code{Hamming50} giữ đường trễ nhóm nằm ngang tuyệt đối tại $25$ mẫu ($3{,}125\ms$) trên toàn dải thông.
+
+\section{Kết quả kiểm chứng HIL trên STM32F411CEU6}
+\subsection{Truy vết mẫu thật và khung byte HEX thực nghiệm}
+Để xác nhận tính đúng đắn ở mức bit của giao thức \code{'FIR1'}/\code{'OUT1'} và thuật toán chuyển đổi ADC trên chip, Bảng~\ref{tab:trace} trích xuất trực tiếp $4$ mẫu khởi đầu (gói \code{seq = 0}), mẫu trạng thái ổn định $n = 100$ (gói \code{seq = 1}) và mẫu có sai số lớn nhất $n = 496$ từ tệp thực nghiệm \code{stm32\_usb\_results.csv}.
+
+\begin{bang}{Truy vết dữ liệu số thật qua khung nhị phân và đầu ra lọc trên STM32F411}{tab:trace}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{|c|c|c|r|r|r|r|}\hline
+\dam{Mẫu $n$} & \dam{\code{adcCode}} & \dam{Mã LE (\code{FIR1})} & \dam{$x_{\mathrm{adc}}[n]$} & \dam{$y_{\mathrm{STM32}}$} & \dam{$y_{\mathrm{MATLAB}}$} & \dam{Chênh lệch}\\\hline
+0   & 2128 & \code{50 08} & $+0{,}083389$ & $+0{,}0001$ & $+0{,}00006011$ & $+3{,}989\times 10^{-5}$\\\hline
+1   & 2716 & \code{9C 0A} & $+0{,}842749$ & $+0{,}0005$ & $+0{,}00046288$ & $+3{,}712\times 10^{-5}$\\\hline
+2   & 2317 & \code{0D 09} & $+0{,}328331$ & $+0{,}0001$ & $+0{,}00014517$ & $-4{,}517\times 10^{-5}$\\\hline
+3   & 2397 & \code{5D 09} & $+0{,}431464$ & $-0{,}0005$ & $-0{,}00046394$ & $-3{,}606\times 10^{-5}$\\\hline
+100 & 2617 & \code{39 0A} & $+0{,}589939$ & $+0{,}2834$ & $+0{,}28339721$ & $+2{,}788\times 10^{-6}$\\\hline
+496 & 2449 & \code{91 09} & $+0{,}415909$ & $-0{,}3318$ & $-0{,}33174991$ & $-5{,}009\times 10^{-5}$\\\hline
+\end{tabular}}
+\end{bang}
+
+Trên đường dây UART thực tế, 15 byte đầu của khung \code{'FIR1'} đầu tiên là:
+\begin{center}
+\code{46 49 52 31 | 00 00 | 40 | 50 08 | 9C 0A | 0D 09 | 5D 09 | ...}
+\end{center}
+và 23 byte đầu của khung phản hồi \code{'OUT1'} từ STM32 trả về là:
+\begin{center}
+\code{4F 55 54 31 | 00 00 | 40 | 01 00 00 00 | 05 00 00 00 | 01 00 00 00 | FB FF FF FF | ...}
+\end{center}
+Trong đó mẫu $n = 3$ (\code{FB FF FF FF}) là biểu diễn mã bù 2 Little-Endian của $-5$ ($-(2^{32} - \mathrm{0xFFFFFFFB}) = -5$), chia lại $10.000$ cho đúng $-0{,}0005$. Tại $n = 100$, kết quả khớp sát $2{,}788\times 10^{-6}$, chứng tỏ bộ đệm vòng \code{firHistory[51]} được giữ liên tục hoàn hảo qua ranh giới giữa gói \code{seq = 0} và \code{seq = 1}.
+
+\subsection{Đối chiếu toàn bộ 8.000 mẫu và ước lượng ngược hệ số}
+Toàn bộ $125/125$ gói ($8.000/8.000$ mẫu) truyền thông qua cầu UART \code{115.200 bps} với xung nhịp HSE $25\to 96\,\mathrm{MHz}$ hoàn tất trong khoảng $6{,}04\,\mathrm{s}$ với $0$ lỗi header, $0$ lỗi thứ tự gói và $0$ lỗi dữ liệu. Hình~\ref{fig:hil_main} (bản đồ thị 2 khung kèm sai số tức thời) cho thấy đường đầu ra STM32 (\code{float32}) chồng khít lên đường tham chiếu MATLAB (\code{double}).
+
+\hinhanh{0.93}{06_doi_chieu_MATLAB_STM32}{Đối chiếu tín hiệu đầu ra FIR giữa STM32F411CEU6 và MATLAB (trên) và sai số tức thời trên toàn bộ 8.000 mẫu (dưới)}{fig:hil_main}
+
+\begin{bang}{Chỉ số kiểm chứng HIL trên toàn bộ 8.000 mẫu so với ngưỡng lý thuyết}{tab:hil_metrics}
+\begin{tabularx}{\linewidth}{|L{52mm}|R{34mm}|Y|}\hline
+\dam{Chỉ tiêu} & \dam{Kết quả thực nghiệm} & \dam{Ngưỡng / Đối chiếu lý thuyết}\\\hline
+Số mẫu / số gói hợp lệ & $8.000/8.000$ ($125$ gói) & Đủ $100\%$, $0$ lỗi header/sequence.\\\hline
+Sai số RMS (STM32 vs MATLAB) & $2{,}88029\times 10^{-5}$ & Đạt ($< 10^{-4}$); lý thuyết $\Delta/\sqrt{12} = 2{,}88675\times 10^{-5}$.\\\hline
+Sai số cực đại $|e|_{\max}$ & $5{,}00864\times 10^{-5}$ & Tại $n = 496$ ($t = 62\ms$); lý thuyết $\Delta/2 = 5{,}0\times 10^{-5}$.\\\hline
+Sai số trung bình & $-3{,}02057\times 10^{-7}$ & Không tồn tại độ lệch thiên vị hệ thống.\\\hline
+$\mathrm{SNR}_{\mathrm{out}}$ trên STM32 & $20{,}544766\dB$ & Chênh với MATLAB chỉ $8{,}5\times 10^{-6}\dB$.\\\hline
+Sai số ước lượng ngược 51 hệ số & $1{,}05\times 10^{-5}$ & Xác nhận đáp ứng xung suy từ I/O khớp thiết kế.\\\hline
+\end{tabularx}
+\end{bang}
+
+Hình~\ref{fig:stm_err} và Hình~\ref{fig:stm_hist} củng cố bản chất nguồn gốc của sai số $10^{-5}$: biểu đồ phân bố sai số \code{STM32 $-$ MATLAB} có dạng hình chữ nhật phân bố đều tuyệt đối trên đoạn $[-5\times 10^{-5},\, +5\times 10^{-5}]$. Điều này khớp chính xác với mô hình sai số làm tròn khi phóng đại $\times 10.000$ sang \code{int32}; phần chênh nhỏ $0{,}00864\times 10^{-5}$ vượt nhẹ $5\times 10^{-5}$ tại $n = 496$ đến từ sai khác số học giữa \code{float32} (STM32) và \code{double} (MATLAB).
+
+\hinhanh{0.92}{10_sai_so}{Sai lệch so với tín hiệu sạch (trên) và sai số triển khai STM32 $-$ MATLAB với điểm cực đại tại $n = 496$ (dưới)}{fig:stm_err}
+\hinhanh{0.90}{11_histogram}{Phân bố sai lệch so với tín hiệu sạch trên 7.950 mẫu (trên) và phân bố đều sai số lượng tử $\times 10.000$ trên 8.000 mẫu (dưới)}{fig:stm_hist}
+
+Hình~\ref{fig:stm_taps} trình bày kết quả hồi quy bình phương tối thiểu ngược 51 hệ số FIR từ cặp dữ liệu vào/ra trên $6.000$ mẫu đầu (đã kiểm chứng chéo trên $2.000$ mẫu cuối). Độ lệch lớn nhất giữa hệ số suy ra từ bản ghi thực tế và hệ số thiết kế chỉ là $1{,}05\times 10^{-5}$. Cần lưu ý rằng đây là mô hình FIR suy ra từ dữ liệu vào/ra bên ngoài, không phải phép đọc trực tiếp bộ nhớ Flash của chip.
+
+\hinhanh{0.90}{13_he_so_fir}{Ước lượng ngược 51 hệ số FIR từ dữ liệu vào/ra STM32 (trên) và đối chiếu với hệ số thiết kế MATLAB (dưới)}{fig:stm_taps}
+
+\section{Đánh giá tổng quát hóa bằng Monte Carlo}
+Để tránh kết luận phiến diện từ một bộ dữ liệu duy nhất (\code{rng(7)}), kịch bản \code{practice\_monte\_carlo.m} sinh ngẫu nhiên $300$ bản ghi ($8.000$ mẫu/bản ghi, $1\text{--}5$ sóng hữu ích, $1\text{--}3$ tone nhiễu sin và nhiễu trắng, biên độ/pha/$\sigma$ ngẫu nhiên) chia đều thành 3 nhóm kịch bản (không có mẫu nào bị cắt biên, \code{Clipped = 0} ở cả $300/300$ lượt).
+
+\begin{bang}{Thống kê 300 lượt mô phỏng Monte Carlo trên MATLAB theo 3 nhóm kịch bản}{tab:mc_sim}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{|c|L{34mm}|L{28mm}|r|r|r|r|r|}\hline
+\dam{Nhóm} & \dam{Sóng hữu ích} & \dam{Tone nhiễu} & \dam{Gain TB (dB)} & \dam{Trung vị} & \dam{SD (dB)} & \dam{Miền Gain (dB)} & \dam{Loss TB (dB)}\\\hline
+A ($100$) & $100\text{--}800\Hz$ & $1.200\text{--}3.500\Hz$ & $17{,}78$ & $17{,}19$ & $4{,}27$ & $11{,}14\text{--}27{,}87$ & $0{,}0005$\\\hline
+B ($100$) & $800\text{--}999\Hz$ & $1.200\text{--}3.500\Hz$ & $15{,}24$ & $14{,}52$ & $4{,}61$ & $8{,}08\text{--}28{,}87$ & $2{,}3619$\\\hline
+C ($100$) & $100\text{--}800\Hz$ & $100\text{--}1.000\Hz$   & $0{,}91$  & $0{,}61$  & $0{,}96$ & $-0{,}07\text{--}4{,}61$ & $0{,}0000$\\\hline
+\end{tabular}}
+\end{bang}
+
+\hinhanh{0.89}{monte_carlo}{Biểu đồ hộp mức cải thiện SNR (trên) và tổn hao tín hiệu hữu ích (dưới) của 300 lượt Monte Carlo}{fig:mc_sim}
+
+Từ Bảng~\ref{tab:mc_sim} và Hình~\ref{fig:mc_sim}, có thể rút ra ba kết luận thực tiễn quan trọng:
+\begin{itemize}
+\item \textbf{Nhóm A (ngoài vùng chuyển tiếp):} Mọi lượt thử đều cải thiện SNR mạnh ($11{,}14\text{--}27{,}87\dB$, trung bình $17{,}78\dB$) với tổn hao hữu ích gần như bằng $0$ (tối đa $0{,}22\dB$).
+\item \textbf{Nhóm B (sóng hữu ích áp sát $f_c = 1.000\Hz$):} Dù SNR vẫn tăng trung bình $15{,}24\dB$, công suất tín hiệu hữu ích bị suy hao trung bình $2{,}36\dB$ (trung vị $2{,}12\dB$, cực đại $5{,}77\dB$). Điều này chứng minh phải đồng thời đánh giá cả \code{Loss\_dB} khi thiết kế dải thông gần vùng chuyển tiếp.
+\item \textbf{Nhóm C (nhiễu chồng lấn trong dải thông):} Bộ lọc tần số tuyến tính cố định không thể tách nhiễu cùng dải với tín hiệu (Gain trung bình chỉ $0{,}91\dB$, chủ yếu nhờ loại bỏ phần nhiễu trắng ngoài dải).
+\end{itemize}
+
+\hinhanh{0.89}{monte_carlo_hil}{Kết quả kiểm chứng HIL trên STM32F411 với 15 lượt đại diện phân vị (5 lượt/nhóm A, B, C)}{fig:mc_hil}
+
+Từ mỗi nhóm, kịch bản \code{practice\_monte\_carlo\_hil.m} chọn $5$ lượt đại diện tại các phân vị ($0\%, 25\%, 50\%, 75\%, 100\%$) của \code{Gain\_dB} để chạy trực tiếp qua STM32F411. Như thể hiện ở Hình~\ref{fig:mc_hil}, cả $15/15$ lượt đều đạt tiêu chí với $\mathrm{RMSE} \in [2{,}848;\, 2{,}924]\times 10^{-5}$ ($< 10^{-4}$) và $\mathrm{MaxAbs} \in [5{,}001;\, 5{,}028]\times 10^{-5}$. Kết quả khẳng định phần cứng STM32 thực thi đúng thuật toán trên cả những trường hợp SNR hầu như không tăng (nhóm C). Tuy nhiên, do mới kiểm chứng $15$ lượt đại diện, chưa thể suy diễn trực tiếp cho toàn bộ $300$ lượt chưa chạy qua bo.
+
+\section{Đánh giá năng lực thời gian thực bằng bộ đếm DWT}
+Để kiểm chứng khả năng xử lý thời gian thực ở $f_s = 8.000\Hz$ (ngân sách $125\us/\text{mẫu}$, tức $12.000$ chu kỳ/mẫu hay $768.000$ chu kỳ/khối $64$ mẫu tại $96\,\mathrm{MHz}$), firmware đo \code{main\_uart\_dwt.c} sử dụng thanh ghi \code{DWT->CYCCNT} bao quanh toàn bộ vòng lặp xử lý khối (gồm giải mã ADC, tích chập FIR 51 taps kèm phép chia dư \code{\% 51}, nhân tỷ lệ $10.000$, làm tròn và xếp byte; loại trừ thời gian chờ/truyền UART). Bảng~\ref{tab:dwt} và Hình~\ref{fig:dwt} so sánh kết quả đo trên $125$ khối giữa bản biên dịch có FPU cứng (\code{-mfloat-abi=hard}) và mô phỏng dấu phẩy động phần mềm (\code{-mfloat-abi=soft}).
+
+\begin{bang}{Số chu kỳ CPU và tải xử lý đo bằng DWT->CYCCNT tại 96 MHz (125 khối × 64 mẫu)}{tab:dwt}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{|L{31mm}|R{24mm}|R{24mm}|R{22mm}|R{21mm}|Y|}\hline
+\dam{Chế độ ABI} & \dam{Trung vị / khối} & \dam{Cực đại / khối} & \dam{TB chu kỳ/mẫu} & \dam{Thời gian / mẫu} & \dam{Tải đỉnh (\%)}\\\hline
+\textbf{Hard-float (FPU)} & \textbf{59.816} & \textbf{59.824} & \textbf{934,6} & \textbf{9,74\,$\us$} & \textbf{7,79\%}\\\hline
+Soft-float (SW)           & 365.903         & 369.560         & 5.717,2        & 59,55\,$\us$         & 48,12\%\\\hline
+\end{tabularx}
+\end{bang}
+
+\hinhanh{0.91}{benchmark_dwt}{So sánh số chu kỳ xử lý trên mỗi khối 64 mẫu, mỗi mẫu, thời gian xử lý và tải đỉnh giữa Hard-float và Soft-float}{fig:dwt}
+
+Các số liệu thực đo khẳng định bộ xử lý dấu phẩy động phần cứng FPU trên STM32F411 nhanh gấp \textbf{$6{,}12$ lần} ($365.903 / 59.816 = 6{,}117$) so với bản soft-float. Với thời gian trung vị chỉ $9{,}74\us/\text{mẫu}$ (tải đỉnh $7{,}79\%$ quỹ thời gian $125\us$), vi điều khiển còn dư hơn $92\%$ năng lực CPU để phục vụ lấy mẫu ADC, truyền thông hoặc các thuật toán xử lý vô tuyến phức tạp hơn.
+
+\emph{Ghi chú kỹ thuật khi đọc biểu đồ soft-float:} Ở góc trên trái của Hình~\ref{fig:dwt}, khối đầu tiên (\code{seq = 0}) của bản soft-float chỉ tốn $321.995$ chu kỳ (thấp hơn khoảng $12\%$ so với mức ổn định $\approx 365.900$). Nguyên nhân là lệnh xóa \code{firHistory} về $0$ tại \code{seq == 0} khiến $50$ mẫu đầu chứa nhiều phép nhân--cộng với số $0$, mà thư viện soft-float rẽ nhánh xử lý nhanh hơn. Do đó, sử dụng chỉ số \emph{trung vị} để tính hệ số tăng tốc là hoàn toàn hợp lý.
+
+\subsection{Đối chiếu với tài liệu chuẩn hãng và nghiên cứu liên quan}
+Để đặt kết quả thực nghiệm của đề tài vào mặt bằng chung của các giải pháp lọc số trên họ vi điều khiển STM32 Cortex-M4F, Bảng~\ref{tab:benchmark_ref} đối chiếu trực tiếp ba nhóm chỉ tiêu độc lập với tín hiệu đầu vào cùng hai tài liệu ứng dụng chuẩn của STMicroelectronics (AN4841, AN4044) và hai công bố hội nghị IEEE của nhóm tác giả Sim, Lendek và Dobra~(2022, 2023).
+
+\begin{bang}{Đối chiếu kết quả đề tài với tài liệu chuẩn hãng ST và nghiên cứu IEEE liên quan}{tab:benchmark_ref}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{|L{35mm}|L{38mm}|L{40mm}|Y|}\hline
+\dam{Tiêu chí} & \dam{Đề tài hiện tại} & \dam{Tài liệu đối chiếu} & \dam{Nhận xét kỹ thuật}\\\hline
+Chu kỳ / tap / mẫu & $934{,}6$ chu kỳ/mẫu $\approx$ \textbf{18,3 chu kỳ/tap} (\code{\% 51}, 2 \code{VDIV}, đóng gói) & ST AN4841 (Hình~12, tr.~20): \code{arm\_fir\_f32} (\code{-O3}, 29 tap, 320 mẫu) đạt $23.483$ chu kỳ $\approx$ \textbf{2,53 chu kỳ/tap} & Tải đỉnh vẫn chỉ $7{,}79\%$; nếu thay bằng CMSIS-DSP có dư địa tối ưu thêm $\approx 5\text{--}7\times$.\\\hline
+Tăng tốc FPU (Hard vs Soft) & \textbf{6,12$\times$} ($9{,}74\us$ vs $59{,}55\us$ trên vòng đo hỗn hợp) & ST AN4044 (Bảng~8 tr.~16, Bảng~10 tr.~22): tác vụ thuần \code{float} tăng tốc \textbf{12,20--12,71$\times$} & Phù hợp định luật Amdahl do khối đo có phần số nguyên (\code{\% 51}, ghép/tách byte).\\\hline
+Thiết kế FIR/IIR \& lượng tử hóa & MATLAB $\to$ \code{.h}; $\mathrm{RMSE} = 2{,}880\times 10^{-5}$ ($\Delta/\sqrt{12} = 2{,}887\times 10^{-5}$) & Sim et al.~(IEEE AQTR~2022; ICSTCC~2023): mô hình ADC 12-bit $0\text{--}3{,}3\,\mathrm{V}$, $\sigma^2 = q^2/12$, sai số bậc $10^{-4}$ & Quy trình và mô hình sai số lượng tử khớp chuẩn nghiên cứu IEEE.\\\hline
+\end{tabularx}
+\end{bang}
+
+Bảng~\ref{tab:benchmark_ref} cho thấy cả hiệu năng CPU, hệ số tăng tốc FPU lẫn mức sai số lượng tử hóa của đề tài đều hoàn toàn nhất quán với tài liệu hãng và công bố học thuật quốc tế cùng dòng. Ngoài ra, khác với các phép đo analog bằng máy hiện sóng trên đầu ra DAC, kiểm chứng HIL số qua UART trong đề tài cho phép lượng hóa chính xác độ lệch theo từng mẫu ở mức $10^{-5}$.
+
+\section{Nhận xét ưu điểm và hạn chế}
+\textbf{Ưu điểm chính:}
+\begin{itemize}
+\item Chuỗi thực hiện khép kín từ thiết kế lý thuyết trên MATLAB, biện luận 7 thiết kế, triển khai firmware C thanh ghi gọn nhẹ ($5.548\text{ byte}$ Flash), xác thực HIL $8.000$ mẫu và $15$ lượt Monte Carlo đều đạt $\mathrm{RMSE} \approx 2{,}88\times 10^{-5}$, khớp sát sàn lượng tử lý thuyết.
+\item Giải quyết triệt để lỗi giao tiếp nối tiếp do trôi xung nhịp RC nội bằng thạch anh ngoài HSE $25\to 96\,\mathrm{MHz}$ và khung \code{8N2} phía phát, đạt $0$ lỗi bit trên toàn bộ thực nghiệm.
+\item Minh chứng bằng số đo phần cứng \code{DWT->CYCCNT} rằng FPU cứng tăng tốc $6{,}12\times$, tải đỉnh chỉ $7{,}79\%$ tại $f_s = 8.000\Hz$.
+\end{itemize}
+
+\textbf{Hạn chế hiện tại (cần khắc phục ở phiên bản tiếp theo):}
+\begin{itemize}
+\item \emph{Chưa thu mẫu tương tự thực tế:} Đầu vào HIL hiện dùng mã ADC 12-bit giả lập gửi từ MATLAB; chưa tích hợp chuỗi ngoại vi \code{TIM3 + ADC1 + DMA} lấy mẫu trực tiếp điện áp từ chân vật lý qua mạch dịch mức $1{,}65\,\mathrm{V}$.
+\item \emph{Độ bền vững của firmware UART (\code{main\_uart.c}):} Khi phát hiện cờ lỗi \code{ORE | FE | NE | PE}, vòng lặp chính hiện vẫn truyền byte \code{dummy} vào \code{FIR\_FeedByte()} thay vì loại bỏ và gọi \code{FIR\_ResetParser()}. Giao thức chưa tích hợp mã kiểm tra CRC/checksum, chưa có bộ đếm \emph{timeout} giữa các byte (nguy cơ treo bộ phân tích khung nếu rớt byte giữa gói) và hàm \code{UART1\_SendBuffer()} đang chờ blocking không giới hạn thời gian.
+\item \emph{Giới hạn phép đo DWT (\code{main\_uart\_dwt.c}):} Firmware đo dùng chung header \code{'OUT1'} với firmware thường mà không gắn cờ phân biệt chế độ hard/soft (đòi hỏi quản lý chặt tệp nạp khi đo), đồng thời vùng đo chưa tạm vô hiệu hóa ngắt \code{SysTick} ($1\ms$).
+\item \emph{Tối ưu vòng lặp FIR:} Lệnh chia dư \code{\% 51} hiện được gọi lặp $51$ lần cho mỗi mẫu đầu ra thay vì dùng phép trừ vòng con trỏ hoặc hàm vector tối ưu SIMD \code{arm\_fir\_f32()} của CMSIS-DSP.
+\end{itemize}

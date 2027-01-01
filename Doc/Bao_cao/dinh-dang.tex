@@ -1,0 +1,123 @@
+\usepackage{fontspec,amsmath,amssymb,graphicx,geometry,xcolor,tikz,tabularx,listings,booktabs}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[unicode,hidelinks,bookmarksnumbered]{hyperref}
+\hypersetup{
+  pdftitle={Thiết kế bộ lọc số thông thấp FIR trên STM32F411CEU6},
+  pdfauthor={Nhóm thực hiện, Học phần Thông tin vô tuyến},
+  pdfsubject={Thiết kế bộ lọc FIR Hamming bậc 50, triển khai STM32 và kiểm chứng HIL}
+}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Courier New}{\setmonofont{Courier New}}{\setmonofont{Latin Modern Mono}}
+\geometry{left=30mm,right=15mm,top=26.5mm,bottom=20mm,footskip=34pt}
+\definecolor{chuong}{RGB}{0,0,204}
+\definecolor{ink}{HTML}{153A60}
+\definecolor{teal}{HTML}{096C66}
+\definecolor{cam}{HTML}{B54C20}
+\definecolor{do}{HTML}{C00000}
+\definecolor{nenma}{gray}{0.945}
+\makeatletter
+\def\ps@hust{\let\@mkboth\@gobbletwo\let\@oddhead\@empty\let\@evenhead\@empty
+  \def\@oddfoot{\hfil\normalfont\thepage}\let\@evenfoot\@oddfoot}
+\let\ps@plain\ps@hust
+\pagestyle{hust}
+\makeatother
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh sách ảnh}
+\renewcommand{\listtablename}{Danh sách bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\chaptername}{Phần}
+\renewcommand{\baselinestretch}{1.095}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.14}
+\setlength{\emergencystretch}{2.5em}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{2}
+\raggedbottom
+\newcommand{\cachtieude}{28pt}
+\makeatletter
+\def\@makechapterhead#1{\parindent\z@\begingroup\raggedright\normalfont
+ \color{chuong}\fontsize{20.74}{25}\selectfont\bfseries
+ \thechapter.\hspace{0.95em}#1\par\endgroup\parindent1.25cm\vspace{21pt}\@afterindenttrue}
+\def\@makeschapterhead#1{\begingroup\parindent\z@\raggedright\normalfont
+ \color{chuong}\fontsize{20.74}{25}\selectfont\bfseries #1\par\endgroup\vspace{\cachtieude}}
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{16pt plus 2pt minus 2pt}{10pt}
+ {\normalfont\fontsize{17.28}{20.8}\selectfont\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{13pt plus 1pt minus 2pt}{8pt}
+ {\normalfont\fontsize{14.4}{17.4}\selectfont\bfseries}}
+\renewcommand{\l@chapter}[2]{\addpenalty{-\@highpenalty}\vskip 3.8pt plus .5pt
+ \begingroup\parindent\z@\rightskip\@pnumwidth\parfillskip-\@pnumwidth
+ \leavevmode\bfseries\setlength\@tempdima{1.55em}#1\nobreak\hfil\nobreak
+ \hb@xt@\@pnumwidth{\hss #2}\par\endgroup}
+\renewcommand{\l@figure}{\@dottedtocline{1}{1.5em}{4.2em}}
+\let\l@table\l@figure
+\@addtoreset{figure}{section}\@addtoreset{figure}{subsection}
+\@addtoreset{table}{section}\@addtoreset{table}{subsection}
+\makeatother
+\newcommand{\mumuc}{\ifnum\value{subsection}>0 \thesubsection\else\ifnum\value{section}>0 \thesection\else\thechapter\fi\fi}
+\renewcommand{\thefigure}{\mumuc.\arabic{figure}}
+\renewcommand{\thetable}{\mumuc.\arabic{table}}
+\renewcommand{\theHfigure}{\theHsubsection.\arabic{figure}}
+\renewcommand{\theHtable}{\theHsubsection.\arabic{table}}
+\makeatletter
+\newcommand{\captionof}[2]{\def\@captype{#1}\caption{#2}}
+\long\def\@makecaption#1#2{%
+  \vskip 7pt
+  \sbox\@tempboxa{\small\itshape #1: #2}%
+  \ifdim \wd\@tempboxa >\hsize
+    {\centering\small\itshape #1: #2\par}
+  \else
+    \global \@minipagefalse
+    \hb@xt@\hsize{\hfil\box\@tempboxa\hfil}%
+  \fi
+  \vskip 2pt}
+\makeatother
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\dam}[1]{\textbf{#1}}
+\newcommand{\mucnho}[1]{\par\medskip\noindent\textbf{#1}\par\nobreak\smallskip}
+\newcommand{\hinhanh}[4]{\par\medskip\noindent\begin{minipage}{\linewidth}
+ \centering\includegraphics[width=#1\linewidth]{hinh/#2.png}
+ \captionof{figure}{#3}\label{#4}\end{minipage}\par\medskip}
+\newenvironment{bang}[2]{\par\medskip\noindent\begin{minipage}{\linewidth}\centering
+ \def\tieudebang{#1}\def\nhanbang{#2}\small}{%
+ \par\captionof{table}{\tieudebang}\label{\nhanbang}\end{minipage}\par\medskip}
+\newenvironment{khunghinh}{\par\medskip\noindent\begin{minipage}{\linewidth}\centering}{\end{minipage}\par\medskip}
+\newcommand{\us}{\,\mu\mathrm{s}}
+\newcommand{\ms}{\,\mathrm{ms}}
+\newcommand{\Hz}{\,\mathrm{Hz}}
+\newcommand{\kHz}{\,\mathrm{kHz}}
+\newcommand{\dB}{\,\mathrm{dB}}
+\newcommand{\code}[1]{\texttt{#1}}
+\lstset{
+  basicstyle=\ttfamily\fontsize{8.5}{10.2}\selectfont,
+  keywordstyle=\bfseries\color{blue},
+  commentstyle=\itshape\color{black!62},
+  stringstyle=\color{black!78},
+  backgroundcolor=\color{nenma},
+  frame=single,
+  rulecolor=\color{black!70},
+  framesep=4pt,
+  framerule=.4pt,
+  xleftmargin=5pt,
+  xrightmargin=5pt,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  breakindent=14pt,
+  tabsize=4,
+  captionpos=t,
+  aboveskip=9pt,
+  belowskip=8pt
+}
+\lstdefinelanguage{MATLABCustom}{
+  morekeywords={function,end,if,else,elseif,for,while,return,clear,close,clc,hold,on,off,grid,true,false,assert,error,load,save,table,writetable,fprintf,input,mod,ceil,min,max,round,abs,sqrt,mean,sum,log10,sin,randn,rng,fir1,hamming,filter,freqz,fft,numel,size,zeros,nan,double,uint8,uint16,int32,char,reshape,isequal,typecast,serialport,write,read,flush,pause,onCleanup,delete,figure,subplot,plot,stem,bar,xline,xlim,ylim,xlabel,ylabel,title,legend,exportgraphics,fullfile,fileparts,mfilename,exist,mkdir,isfile,pwd,computer,mod,set,gca},
+  morecomment=[l]{\%},
+  morestring=[b]",
+  morestring=[b]'
+}

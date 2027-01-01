@@ -1,0 +1,145 @@
+\chapter{CƠ SỞ LÝ THUYẾT}
+\section{Bộ lọc số FIR và cấu trúc dạng trực tiếp}
+Bộ lọc số đáp ứng xung hữu hạn (FIR) tạo mẫu đầu ra $y[n]$ bằng tổng tích chập giữa $M = N + 1$ hệ số lọc $h[k]$ (với $N$ là bậc lọc) và $M$ mẫu đầu vào liên tiếp gần nhất:
+\begin{equation}
+y[n] = \sum_{k=0}^{N} h[k]\,x[n - k] = h[0]x[n] + h[1]x[n-1] + \dots + h[N]x[n-N].
+\label{eq:fir_conv}
+\end{equation}
+Trong miền biến đổi $Z$, hàm truyền của bộ lọc có dạng đa thức theo $z^{-1}$:
+\begin{equation}
+H(z) = \sum_{k=0}^{N} h[k]\,z^{-k}.
+\label{eq:fir_z}
+\end{equation}
+Do toàn bộ cực của $H(z)$ đều nằm tại gốc tọa độ $z = 0$ (bên trong vòng tròn đơn vị) và không có nhánh hồi tiếp từ đầu ra, bộ lọc FIR luôn ổn định tuyệt đối theo tiêu chuẩn BIBO (\emph{Bounded-Input Bounded-Output}), bất kể sai số lượng tử hóa hệ số hay sai số làm tròn khi tính toán dấu phẩy động trên vi điều khiển.
+
+\begin{khunghinh}
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+  blk/.style={draw=ink,fill=ink!5,rounded corners=1.5pt,minimum width=0.9cm,minimum height=0.68cm,font=\small},
+  gain/.style={draw=teal,fill=teal!8,circle,minimum size=0.72cm,inner sep=0pt,font=\footnotesize},
+  sum/.style={draw=cam,fill=cam!8,circle,minimum size=0.62cm,inner sep=0pt,font=\small\bfseries}]
+\node[font=\small\bfseries] (xn) at (-0.6,0) {$x[n]$};
+\node[blk] (z1) at (1.5,0) {$z^{-1}$};
+\node[blk] (z2) at (3.7,0) {$z^{-1}$};
+\node[font=\small] (dots) at (5.6,0) {$\cdots$};
+\node[blk] (zN) at (7.5,0) {$z^{-1}$};
+
+\node[gain] (h0) at (0.3,-1.25) {$h[0]$};
+\node[gain] (h1) at (2.6,-1.25) {$h[1]$};
+\node[gain] (h2) at (4.8,-1.25) {$h[2]$};
+\node[gain] (hN) at (8.8,-1.25) {$h[N]$};
+
+\node[sum] (s1) at (2.6,-2.45) {$+$};
+\node[sum] (s2) at (4.8,-2.45) {$+$};
+\node[sum] (sN) at (8.8,-2.45) {$+$};
+\node[font=\small\bfseries] (yn) at (10.3,-2.45) {$y[n]$};
+
+\draw[->,ink,thick] (xn)--(z1);
+\draw[->,ink,thick] (z1)--(z2);
+\draw[->,ink,thick] (z2)--(dots);
+\draw[->,ink,thick] (dots)--(zN);
+\draw[ink,thick] (zN.east)--(8.8,0);
+
+\draw[->,ink] (0.3,0)--(h0);
+\draw[->,ink] (2.6,0)--(h1);
+\draw[->,ink] (4.8,0)--(h2);
+\draw[->,ink] (8.8,0)--(hN);
+
+\draw[->,teal] (h0.south)|-(s1.west);
+\draw[->,teal] (h1)--(s1);
+\draw[->,teal] (h2)--(s2);
+\draw[->,teal] (hN)--(sN);
+
+\draw[->,cam,thick] (s1)--(s2);
+\draw[->,cam,thick,dashed] (s2)--(sN);
+\draw[->,cam,thick] (sN)--(yn);
+
+\fill[ink] (0.3,0) circle (1.5pt) (2.6,0) circle (1.5pt) (4.8,0) circle (1.5pt);
+\end{tikzpicture}
+\captionof{figure}{Sơ đồ cấu trúc dạng trực tiếp của bộ lọc số FIR bậc $N$}\label{fig:fir_struct}
+\end{khunghinh}
+
+Xét trực giác vật lý với tần số lấy mẫu $f_s = 8.000\Hz$ (chu kỳ lấy mẫu $T_s = 125\us$): sóng hữu ích $250\Hz$ có chu kỳ dài $32$ mẫu, biến thiên chậm qua vùng trọng tâm của cửa sổ hệ số dương quanh tâm $h[25]$ nên được giữ gần nguyên biên độ; ngược lại, sóng nhiễu $2.000\Hz$ có chu kỳ chỉ $4$ mẫu (đảo dấu liên tục sau mỗi $2$ mẫu), do đó khi nhân với dãy trọng số trơn đều $h[k]$ rồi cộng dồn, nửa dương và nửa âm tự triệt tiêu lẫn nhau về gần $0$. Tương tự, nhiễu trắng ngẫu nhiên không có tương quan giữa các mẫu nên phần lớn năng lượng ngoài dải thông cũng bị suy giảm mạnh.
+
+\section{Phương pháp cửa sổ và thiết kế bộ lọc thông thấp}
+Bộ lọc thông thấp lý tưởng có tần số cắt $f_c$ (tần số góc chuẩn hóa $\omega_c = 2\pi f_c / f_s$) sở hữu đáp ứng xung hàm $\mathrm{sinc}$ kéo dài vô hạn:
+\begin{equation}
+h_d[k] = \frac{\sin\big(\omega_c (k - \alpha)\big)}{\pi (k - \alpha)}, \qquad \alpha = \frac{N}{2}, \quad k \in \mathbb{Z}.
+\label{eq:ideal_sinc}
+\end{equation}
+Để thu được bộ lọc nhân quả có chiều dài hữu hạn $M = N + 1$ thực thi được trên vi điều khiển, phương pháp cửa sổ nhân $h_d[k]$ với một hàm cửa sổ đối xứng $w[k]$ có độ dài $M$:
+\begin{equation}
+h[k] = h_d[k] \cdot w[k], \qquad k = 0, 1, \dots, N.
+\label{eq:window_design}
+\end{equation}
+Nếu cắt ngang đột ngột bằng cửa sổ chữ nhật (Rectangular), hiện tượng Gibbs gây ra dao động lớn ở dải thông và búp phụ cao ở dải chắn. Nhân với các hàm cửa sổ tắt êm ở hai đầu (như Hann, Hamming hoặc Blackman) giúp nén búp phụ dải chắn xuống sâu, đánh đổi bằng việc nới rộng vùng chuyển tiếp.
+
+\begin{bang}{So sánh đặc tính lý thuyết cơ bản của bốn hàm cửa sổ phổ biến}{tab:windows_theory}
+\begin{tabularx}{\linewidth}{|L{27mm}|Y|C{28mm}|C{33mm}|}\hline
+\dam{Hàm cửa sổ} & \dam{Biểu thức $w[k]$, $0 \le k \le N$} & \dam{Độ rộng búp chính} & \dam{Suy hao dải chắn lý thuyết}\\\hline
+Rectangular & $1$ & $4\pi / M$ & $\approx 21\dB$\\\hline
+Hann & $0{,}5 - 0{,}5\cos\!\left(\frac{2\pi k}{N}\right)$ & $8\pi / M$ & $\approx 44\dB$\\\hline
+Hamming & $0{,}54 - 0{,}46\cos\!\left(\frac{2\pi k}{N}\right)$ & $8\pi / M$ & $\approx 53\dB$\\\hline
+Blackman & $0{,}42 - 0{,}5\cos\!\left(\frac{2\pi k}{N}\right) + 0{,}08\cos\!\left(\frac{4\pi k}{N}\right)$ & $12\pi / M$ & $\approx 74\dB$\\\hline
+\end{tabularx}
+\end{bang}
+
+Trong hàm \code{fir1} của MATLAB, tùy chọn \code{"scale"} chuẩn hóa mảng hệ số để đáp ứng tại tần số DC (hoặc tâm dải thông) đúng bằng $1$ ($\sum_{k=0}^{N} h[k] = 1$), đồng thời định nghĩa tần số cắt danh định $f_c$ tại điểm suy hao $-6\dB$ (khác với hàm \code{butter} của bộ lọc IIR định nghĩa $f_c$ tại $-3\dB$).
+
+\section{Pha tuyến tính, độ trễ nhóm và so sánh FIR với IIR}
+Với bộ lọc FIR có bậc chẵn $N$ và hệ số đối xứng gương $h[k] = h[N - k]$ (FIR loại I), đáp ứng tần số có dạng:
+\begin{equation}
+H(e^{j\omega}) = A(\omega)\,e^{-j\omega N/2},
+\label{eq:linear_phase}
+\end{equation}
+trong đó $A(\omega)$ là hàm thực. Khi đó, độ trễ nhóm (\emph{group delay}) hoàn toàn không đổi ở mọi tần số trong dải thông:
+\begin{equation}
+\tau_g(\omega) = -\frac{d\phi(\omega)}{d\omega} = \frac{N}{2}\text{ (mẫu)} = \frac{N}{2 f_s}\text{ (giây)}.
+\label{eq:group_delay}
+\end{equation}
+Với $N = 50$ và $f_s = 8.000\Hz$, toàn bộ các thành phần tần số hữu ích ($250\Hz$ và $600\Hz$) đều đi qua bộ lọc với cùng độ trễ đúng bằng $\tau_g = 25\text{ mẫu} = 3{,}125\ms$. Nhờ vậy, pha tương đối giữa các thành phần không bị xô lệch và dạng sóng tổng hợp được bảo toàn. Bảng~\ref{tab:fir_vs_iir} tóm tắt sự đánh đổi giữa hai họ bộ lọc FIR và IIR.
+
+\begin{bang}{So sánh đặc tính tổng quát giữa bộ lọc số FIR và IIR}{tab:fir_vs_iir}
+\begin{tabularx}{\linewidth}{|L{31mm}|Y|Y|}\hline
+\dam{Tiêu chí} & \dam{Bộ lọc FIR} & \dam{Bộ lọc IIR (Butterworth, Chebyshev)}\\\hline
+Cấu trúc tính toán & Không hồi tiếp, chỉ dùng mẫu đầu vào $x[n-k]$. & Có hồi tiếp, dùng cả $x[n-k]$ và $y[n-k]$.\\\hline
+Tính ổn định & Luôn ổn định tuyệt đối (BIBO). & Có thể mất ổn định nếu cực nằm ngoài vòng tròn đơn vị do sai số lượng tử.\\\hline
+Đáp ứng pha & Pha tuyến tính chính xác nếu hệ số đối xứng; độ trễ nhóm hằng số. & Pha phi tuyến; độ trễ nhóm biến thiên theo tần số gây méo dạng sóng đa tần.\\\hline
+Số phép tính (MAC) & Cần bậc cao hơn (ví dụ 51 hệ số cho cấu hình đề tài). & Ít hệ số hơn cho cùng độ dốc chuyển tiếp.\\\hline
+\end{tabularx}
+\end{bang}
+
+\section{Lượng tử hóa ADC 12-bit và sai số làm tròn}
+Bộ chuyển đổi tương tự--số (ADC) 12-bit trên STM32F411 chỉ đo được điện áp một cực trong khoảng $[0;\, V_{\mathrm{ref}}]$ với $V_{\mathrm{ref}} = 3{,}3\,\mathrm{V}$, tương ứng $4.096$ mức mã nguyên từ $0$ đến $4.095$. Để biểu diễn tín hiệu dao động hai cực quanh $0$, tín hiệu được dịch mức lên điểm giữa $V_{\mathrm{mid}} = V_{\mathrm{ref}}/2 = 1{,}65\,\mathrm{V}$ theo hệ số tỉ lệ $K_v$ (V/đơn vị):
+\begin{equation}
+c[n] = \mathrm{clip}\!\left(\mathrm{round}\!\left(\frac{V_{\mathrm{mid}} + K_v\,x[n]}{V_{\mathrm{ref}}}\cdot 4095\right),\, 0,\, 4095\right).
+\label{eq:adc_enc}
+\end{equation}
+Ở chiều xử lý trên vi điều khiển, giá trị thực được khôi phục ngược lại trước khi đưa vào tích chập FIR:
+\begin{equation}
+x_{\mathrm{adc}}[n] = \frac{\frac{c[n]\cdot V_{\mathrm{ref}}}{4095} - V_{\mathrm{mid}}}{K_v}.
+\label{eq:adc_dec}
+\end{equation}
+
+Tương tự, khi đóng gói kết quả lọc trả về máy tính bằng số nguyên có dấu 32-bit (\code{int32}) với hệ số phóng đại $S_f = 10.000$ (bước lượng tử $\Delta = 1/S_f = 10^{-4}$), sai số làm tròn $e[n]$ của mỗi mẫu xấp xỉ phân bố đều trên đoạn $[-\Delta/2, +\Delta/2]$. Do đó, các ngưỡng lý thuyết để đối chiếu với kết quả thực nghiệm HIL là:
+\begin{equation}
+|e[n]|_{\max,\text{lt}} = \frac{\Delta}{2} = 5{,}0 \times 10^{-5}, \qquad
+\mathrm{RMSE}_{\text{lt}} = \frac{\Delta}{\sqrt{12}} \approx 2{,}88675 \times 10^{-5}.
+\label{eq:quant_floor}
+\end{equation}
+
+\section{Truyền thông UART và kiến trúc ARM Cortex-M4F}
+\subsection{Khung bit UART không đồng bộ và điều kiện lấy mẫu}
+Giao thức UART (\emph{Universal Asynchronous Receiver--Transmitter}) truyền nối tiếp từng byte mà không cần dây xung nhịp riêng; hai phía tự thỏa thuận tốc độ baud $B$. Tại tốc độ $B = 115.200\,\mathrm{bps}$, thời gian mỗi bit là:
+\begin{equation}
+T_{\mathrm{bit}} = \frac{1}{115.200} \approx 8{,}68\us.
+\label{eq:tbit}
+\end{equation}
+Mỗi khung ký tự ở chế độ \code{8N1} gồm 1 bit Start (mức 0), 8 bit dữ liệu ($b_0$ truyền trước, $b_7$ truyền sau) và 1 bit Stop (mức 1); chế độ \code{8N2} bổ sung thêm 1 bit Stop để tăng biên an toàn giữa các byte liên tiếp. Bộ thu UART phát hiện sườn xuống của bit Start rồi lấy mẫu các bit tiếp theo tại giữa chu kỳ mỗi bit. Do đó, thời điểm lấy mẫu danh định của bit cuối cùng ($b_7$, đứng sau 8 bit gồm Start và $b_0 \dots b_6$) nằm tại $8{,}5\,T_{\mathrm{bit}}$, còn biên sang bit Stop nằm tại $9{,}0\,T_{\mathrm{bit}}$. Để điểm lấy mẫu bit $b_7$ trượt hẳn sang bit Stop (làm lật bit MSB từ \code{0} thành \code{1}), tổng sai lệch tốc độ tương đối giữa hai phía phải vượt quá:
+\begin{equation}
+\frac{9{,}0 - 8{,}5}{8{,}5} = \frac{0{,}5}{8{,}5} \approx +5{,}88\%.
+\label{eq:uart_drift}
+\end{equation}
+Đây là cơ sở quan trọng để lý giải vì sao hệ thống phải sử dụng thạch anh ngoài chính xác thay vì dao động RC nội khi truyền tải khung nhị phân ở tốc độ cao.
+
+\subsection{Bộ xử lý dấu phẩy động FPU và bộ đếm chu kỳ DWT}
+Nhân ARM Cortex-M4F tích hợp sẵn bộ xử lý dấu phẩy động chính xác đơn (FPU chuẩn IEEE 754, tùy chọn biên dịch \code{-mfpu=fpv4-sp-d16 -mfloat-abi=hard}), cho phép thực hiện các lệnh nhân--tích lũy dấu phẩy động \code{VFMA.F32} trực tiếp bằng phần cứng thay vì gọi thư viện mô phỏng phần mềm. Bên cạnh đó, khối theo dõi dữ liệu và gỡ lỗi DWT (\emph{Data Watchpoint and Trace}) cung cấp thanh ghi 32-bit \code{DWT->CYCCNT} tự tăng theo từng chu kỳ xung nhịp hệ thống ($96\text{ chu kỳ} = 1\us$ tại $96\,\mathrm{MHz}$), cho phép đo chính xác thời gian thực thi của đoạn mã lọc mà không làm ảnh hưởng lớn đến luồng xử lý.

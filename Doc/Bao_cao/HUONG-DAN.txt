@@ -1,0 +1,29 @@
+BÁO CÁO BÀI TẬP LỚN HỌC PHẦN THÔNG TIN VÔ TUYẾN
+ĐỀ TÀI: THIẾT KẾ BỘ LỌC SỐ THÔNG THẤP FIR TRÊN STM32F411CEU6
+
+Cách biên dịch
+- Tệp gốc là main.tex. Biên dịch bằng LuaLaTeX (khuyến nghị trên TeX Live 2026 Windows)
+  hoặc XeLaTeX (chạy 2-3 lần để cập nhật mục lục, danh sách hình/bảng và tham chiếu chéo).
+- Nếu đường dẫn chứa dấu tiếng Việt hoặc khoảng trắng gây lỗi với công cụ LaTeX,
+  sao chép toàn bộ thư mục Bao_cao sang một thư mục ASCII tạm (ví dụ C:\Temp\bao_cao_fir)
+  rồi chạy: lualatex -interaction=nonstopmode main.tex (3 lần).
+- Khi nhập tệp ZIP vào Overleaf, chọn trình biên dịch LuaLaTeX hoặc XeLaTeX.
+
+Thông tin cần điền trước khi nộp
+- Mở tệp thong-tin.tex để điền họ tên, MSSV, lớp của 4 thành viên, tên giảng viên
+  hướng dẫn, mã lớp và số nhóm. Thay đổi sẽ tự động cập nhật ở bìa và Bảng B.1.
+- Kiểm tra lại bảng phân công công việc trong noi-dung/06-phu-luc.tex.
+
+Cấu trúc thư mục
+- main.tex          : Tệp gốc.
+- thong-tin.tex     : Khai báo thông tin nhóm và giảng viên.
+- dinh-dang.tex     : Khai báo gói lệnh, phông chữ, lề, màu sắc và kiểu trích dẫn mã nguồn.
+- bia.tex           : Trang bìa khung đôi theo mẫu HUST.
+- noi-dung/         : 5 chương nội dung, tài liệu tham khảo và phụ lục.
+- hinh/             : 17 hình ảnh (logo HUST, kết quả MATLAB, HIL, so sánh, Monte Carlo, DWT, sơ đồ nối 5 dây).
+- ma-nguon/         : 4 tệp mã nguồn được chèn trực tiếp vào Phụ lục A.
+- Bao_cao_Bo_loc_FIR_STM32.pdf : Bản PDF đã biên dịch hoàn chỉnh.
+
+Phông chữ
+- Sử dụng Times New Roman và Courier New (tự động dự phòng sang TeX Gyre Termes
+  và Latin Modern Mono nếu hệ thống thiếu phông).

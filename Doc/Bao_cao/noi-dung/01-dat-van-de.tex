@@ -1,0 +1,22 @@
+\chapter{ĐẶT VẤN ĐỀ}
+\section{Tính cấp thiết của đề tài}
+Trong các hệ thống thông tin vô tuyến và xử lý tín hiệu băng gốc, tín hiệu hữu ích ở miền tần số thấp (chẳng hạn tín hiệu thoại hoặc tín hiệu đo lường gồm các thành phần $250\Hz$ và $600\Hz$) thường xuyên bị suy giảm chất lượng do nhiễu giao thoa tần số cao và nhiễu trắng ngẫu nhiên. Nếu không tách nhiễu trước khi giải điều chế hoặc đưa vào các khâu xử lý tiếp theo, tỷ số tín hiệu trên nhiễu (SNR) giảm mạnh và dạng sóng thu được bị biến dạng rõ rệt.
+
+Giải pháp lọc tương tự (RC tích cực hoặc mạch Op-amp) tồn tại nhiều hạn chế thực tế: giá trị tụ điện và điện trở chịu sai số chế tạo và trôi theo nhiệt độ, khó đạt được đặc tính pha tuyến tính, đồng thời muốn thay đổi tần số cắt bắt buộc phải thiết kế lại phần cứng. Ngược lại, bộ lọc số đáp ứng xung hữu hạn (FIR — \emph{Finite Impulse Response}) thực thi trên vi điều khiển cho phép biểu diễn toàn bộ đặc tính lọc bằng một mảng hệ số hữu hạn lưu trong bộ nhớ Flash. Nhờ vậy, bộ lọc hoàn toàn không bị trôi tham số theo nhiệt độ, đảm bảo ổn định tuyệt đối và có thể tái cấu hình dễ dàng thông qua phần mềm.
+
+Dòng vi điều khiển STM32F411CEU6 (nhân ARM Cortex-M4F, xung nhịp $96\,\mathrm{MHz}$, tích hợp bộ xử lý dấu phẩy động phần cứng FPU \code{fpv4-sp-d16}) cung cấp năng lực tính toán dấu phẩy động 32-bit hiệu quả với chi phí thấp. Đề tài này thiết kế bộ lọc số thông thấp FIR bậc 50 trên MATLAB, triển khai thực thi trực tiếp trên STM32F411CEU6 và kiểm chứng độ chính xác cũng như năng lực thời gian thực theo mô hình vòng kín phần cứng (HIL — \emph{Hardware-in-the-Loop}).
+
+\section{Mục tiêu và đối tượng nghiên cứu}
+\subsection{Mục tiêu nghiên cứu}
+Đề tài tập trung giải quyết bốn mục tiêu cụ thể:
+\begin{itemize}
+\item Thiết kế bộ lọc số thông thấp FIR pha tuyến tính (tần số lấy mẫu $f_s = 8.000\Hz$, tần số cắt danh định $f_c = 1.000\Hz$, bậc $N = 50$, cửa sổ Hamming) trên MATLAB; phân tích đáp ứng tần số, phổ FFT, hệ số lọc và mức cải thiện SNR.
+\item Biện luận khoa học lý do lựa chọn Hamming bậc 50 thông qua so sánh định lượng 7 thiết kế bộ lọc gồm 4 loại cửa sổ (Rectangular, Hann, Hamming, Blackman), 3 bậc lọc FIR (20, 50, 100) và 1 bộ lọc IIR Butterworth bậc 6.
+\item Xây dựng firmware C thuần thao tác thanh ghi \code{USART1} với xung nhịp thạch anh ngoài HSE $25\,\mathrm{MHz}$ (PLL lên $96\,\mathrm{MHz}$) và cầu nối USB--UART để thực thi phép lọc trên STM32F411CEU6; đối chiếu kết quả HIL với MATLAB trên 8.000 mẫu đầu vào.
+\item Đánh giá tính tổng quát hóa bằng mô phỏng và thực nghiệm Monte Carlo (300 lượt mô phỏng MATLAB, 15 lượt HIL trên phần cứng) và đo thời gian thực thi thực tế bằng bộ đếm chu kỳ phần cứng \code{DWT->CYCCNT} giữa hai chế độ biên dịch hard-float và soft-float.
+\end{itemize}
+
+\subsection{Đối tượng và phạm vi nghiên cứu}
+Đối tượng nghiên cứu là bộ lọc số thông thấp FIR bậc 50 (51 hệ số) chạy trên bo phát triển Black Pill \code{STM32F411CEU6} kết hợp với môi trường MATLAB R2025a. Tín hiệu đầu vào được giả lập ở độ phân giải ADC 12-bit ($0 \dots 4095$, điện áp tham chiếu $V_{\mathrm{ref}} = 3{,}3\,\mathrm{V}$) trong MATLAB và truyền qua liên kết nối tiếp UART ($115.200\,\mathrm{bps}$) tới STM32 thông qua cầu chuyển đổi USB--UART trên bo ESP32 DevKit (\code{CP2102}).
+
+Mô hình HIL cho phép biết chính xác tín hiệu sạch tham chiếu đồng bộ theo từng mẫu, từ đó tính chính xác SNR trước/sau lọc và sai số RMS giữa phần cứng STM32 với mô phỏng dấu phẩy động 64-bit trên MATLAB. Đề tài giới hạn phạm vi ở kiểm chứng xử lý số trong vòng lặp HIL; việc thu mẫu tương tự trực tiếp từ chân vật lý thông qua ngoại vi \code{ADC1}, bộ định thời \code{TIM3} và \code{DMA} được đề xuất ở phần hướng phát triển. Ngoài ra, để đảm bảo tính chặt chẽ và khép kín của mô hình khoa học, báo cáo chính tập trung vào chuỗi thiết kế FIR nền, so sánh 7 bộ lọc, kiểm chứng HIL, Monte Carlo và đo hiệu năng DWT.

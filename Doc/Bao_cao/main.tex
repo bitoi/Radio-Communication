@@ -1,0 +1,21 @@
+% !TeX program = lualatex
+% Biên dịch bằng LuaLaTeX hoặc XeLaTeX (3 lần). Điền thông tin thành viên và giảng viên ở thong-tin.tex.
+\documentclass[12pt,a4paper,oneside]{report}
+\input{thong-tin}
+\input{dinh-dang}
+\begin{document}
+\hypersetup{pageanchor=false}
+\input{bia}
+\pagenumbering{arabic}
+\hypersetup{pageanchor=true}
+{\renewcommand{\baselinestretch}{1}\fontsize{10.5}{11.2}\selectfont\renewcommand{\cachtieude}{12pt}\tableofcontents}
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{Danh sách ảnh}\listoffigures
+\clearpage\phantomsection\addcontentsline{toc}{chapter}{Danh sách bảng}\listoftables
+\input{noi-dung/01-dat-van-de}
+\input{noi-dung/02-co-so-ly-thuyet}
+\input{noi-dung/03-thiet-ke}
+\input{noi-dung/04-danh-gia}
+\input{noi-dung/05-ket-luan}
+\input{noi-dung/tai-lieu}
+\input{noi-dung/06-phu-luc}
+\end{document}

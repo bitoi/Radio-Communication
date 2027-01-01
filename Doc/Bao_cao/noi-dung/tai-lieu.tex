@@ -1,0 +1,34 @@
+\chapter*{Tài liệu tham khảo}
+\phantomsection\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\begingroup
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\newcommand{\tl}[2]{\par\hangindent=9mm\hangafter=1\makebox[9mm][l]{\hypertarget{tl-#1}{#1.}}#2\par}
+\tl{1}{A. V. Oppenheim và R. W. Schafer, \emph{Discrete-Time Signal Processing}, ấn bản thứ 3, Pearson, 2010.}
+\tl{2}{J. G. Proakis và D. G. Manolakis, \emph{Digital Signal Processing: Principles, Algorithms, and Applications}, ấn bản thứ 4, Pearson, 2007.}
+\tl{3}{STMicroelectronics, \emph{RM0383 Reference Manual: STM32F411xC/E Advanced Arm-based 32-bit MCUs}, Rev.~4, 2023.}
+\tl{4}{STMicroelectronics, \emph{AN2606 Application Note: STM32 Microcontroller System Memory Boot Mode}, 2024.}
+\tl{5}{ARM Limited, \emph{Cortex-M4 Devices Generic User Guide (DUI 0553B)} và tài liệu thư viện \emph{CMSIS-DSP Software Library}.}
+\tl{6}{The MathWorks, Inc., \emph{Signal Processing Toolbox User's Guide -- FIR Filter Design (\code{fir1}, \code{freqz}, \code{hamming})}, MATLAB R2025a.}
+\tl{7}{Silicon Laboratories, \emph{CP2102N/CP2102 Classic USB to UART Bridge Datasheet}, tài liệu kỹ thuật mạch chuyển đổi USB--UART $3{,}3\,\mathrm{V}$.}
+\tl{8}{STMicroelectronics, \emph{AN4841 Application Note: Digital signal processing for STM32 microcontrollers using CMSIS}, Rev.~2, 2018.}
+\tl{9}{STMicroelectronics, \emph{AN4044 Application Note: Floating point unit demonstration on STM32 microcontrollers}, Rev.~2, 2016.}
+\tl{10}{S.-D. Sim, Zs. Lendek và P. Dobra, ``Implementation and Testing of Digital Filters on STM32 Nucleo-64P'', \emph{IEEE International Conference on Automation, Quality and Testing, Robotics (AQTR)}, Cluj-Napoca, Romania, tr.~1--6, 2022.}
+\tl{11}{S.-D. Sim, Zs. Lendek và P. Dobra, ``Analysis of the quantization effects in the implementation of numerical filters'', \emph{26th International Conference on System Theory, Control and Computing (ICSTCC)}, Timisoara, Romania, tr.~227--232, 2023.}
+\endgroup
+
+\section*{Nguồn số liệu thực nghiệm}
+Toàn bộ bảng số, chỉ số và biểu đồ trong báo cáo được trích xuất trực tiếp từ các tệp kết quả lưu trữ trong kho mã nguồn của đề tài:
+
+\par\medskip\noindent\begin{minipage}{\linewidth}\small
+\begin{tabularx}{\linewidth}{|L{72mm}|Y|}\hline
+\dam{Tệp dữ liệu} & \dam{Nội dung}\\\hline
+\code{simulation\_metrics.csv} & Chỉ số thiết kế và SNR mô phỏng MATLAB nền.\\\hline
+\code{analysis\_matlab/metrics.csv} & Độ lợi tại 250/600/1.000/2.000\,Hz và sai lệch RMS so với sóng sạch.\\\hline
+\code{stm32\_usb\_results.csv} & 8.000 dòng đối chiếu từng mẫu \code{ADC\_Code}, \code{STM32\_Output} và \code{MATLAB\_Output}.\\\hline
+\code{analysis\_stm32/metrics.csv} & Sai số RMSE, cực đại tại $n = 496$, trung bình và SNR trên STM32.\\\hline
+\code{filter\_comparison\_metrics.csv} & Bảng chỉ số của 7 thiết kế bộ lọc (\code{compare\_filters.m}).\\\hline
+\code{monte\_carlo/sim.csv}, \code{hil.csv} & 300 lượt mô phỏng ngẫu nhiên và 15 lượt kiểm chứng HIL trên STM32.\\\hline
+\code{bench/summary.csv}, \code{bench\_*.csv} & Kết quả đo chu kỳ \code{DWT->CYCCNT} trên 125 khối (hard-float vs soft-float).\\\hline
+\end{tabularx}
+\end{minipage}

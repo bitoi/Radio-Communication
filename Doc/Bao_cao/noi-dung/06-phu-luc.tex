@@ -1,0 +1,39 @@
+\chapter{PHỤ LỤC}
+\section*{Phụ lục A: Mã nguồn chương trình}
+\phantomsection\addcontentsline{toc}{section}{Phụ lục A: Mã nguồn chương trình}
+Phụ lục này đính kèm bốn tệp mã nguồn cốt lõi của quy trình thiết kế trên MATLAB và firmware C chạy thực tế trên vi điều khiển \code{STM32F411CEU6}.
+
+\subsection*{A.1. Thiết kế bộ lọc FIR và mô phỏng MATLAB (\code{Thongtinvotuyen.m})}
+\lstinputlisting[language=MATLABCustom,caption={Tệp \code{Thongtinvotuyen.m}: tạo tín hiệu, mô phỏng ADC 12-bit, thiết kế FIR và xuất header C}]{ma-nguon/Thongtinvotuyen.m}
+
+\subsection*{A.2. Kiểm chứng vòng kín HIL từ MATLAB (\code{run\_stm32\_fir\_usb.m})}
+\lstinputlisting[language=MATLABCustom,caption={Tệp \code{run\_stm32\_fir\_usb.m}: đóng gói 125 khung \code{'FIR1'}, nhận \code{'OUT1'} và tính sai số RMS}]{ma-nguon/run_stm32_fir_usb.m}
+
+\subsection*{A.3. Hệ số bộ lọc FIR xuất sang C (\code{fir\_coefficients.h})}
+\lstinputlisting[language=C,caption={Tệp \code{fir\_coefficients.h}: mảng 51 hệ số và các hằng số quy đổi ADC}]{ma-nguon/fir_coefficients.h}
+
+\subsection*{A.4. Firmware STM32F411CEU6 (\code{main\_uart.c})}
+\lstinputlisting[language=C,caption={Tệp \code{main\_uart.c}: cấu hình HSE $25\to 96$\,MHz, thanh ghi \code{USART1} (\code{8N2}) và bộ lọc FIR bộ đệm vòng}]{ma-nguon/main_uart.c}
+
+\clearpage
+\section*{Phụ lục B: Phân công công việc và thông tin bổ sung}
+\phantomsection\addcontentsline{toc}{section}{Phụ lục B: Phân công công việc và thông tin bổ sung}
+\subsection*{B.1. Bảng phân công dự kiến}
+Bảng~\ref{tab:nhom} trình bày phương án phân công công việc theo bốn hạng mục chính của đề tài. Thông tin họ tên và MSSV được cập nhật đồng bộ từ tệp \code{thong-tin.tex}.
+
+\begin{bang}{Phân công công việc thực hiện đề tài}{tab:nhom}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\linewidth}{|C{8mm}|L{48mm}|Y|L{44mm}|}\hline
+\dam{TT} & \dam{Họ tên và MSSV} & \dam{Nội dung phụ trách} & \dam{Sản phẩm chính}\\\hline
+1 & \tva\par\msa & Cơ sở lý thuyết FIR, phương pháp cửa sổ và thiết kế mô phỏng MATLAB nền. & Phần 1, 2 và \code{Thongtinvotuyen.m}.\\\hline
+2 & \tvb\par\msb & So sánh 7 thiết kế bộ lọc (cửa sổ, bậc, FIR/IIR) và đánh giá Monte Carlo. & Mục 4.2, 4.4 và các tệp CSV.\\\hline
+3 & \tvc\par\msc & Đấu nối phần cứng, firmware STM32F411 (\code{HSE/UART}), kiểm chứng HIL và đo DWT. & \code{main\_uart.c}, mục 3.3, 4.3, 4.5.\\\hline
+4 & \tvd\par\msd & Tổng hợp số liệu, viết báo cáo LaTeX và thiết kế slide thuyết trình bảo vệ. & Báo cáo PDF và slide PPTX.\\\hline
+\end{tabularx}
+\end{bang}
+
+\subsection*{B.2. Công cụ và môi trường thực hiện}
+Nhóm sử dụng MATLAB R2025a (kèm Signal Processing Toolbox) để thiết kế và phân tích bộ lọc; bộ công cụ ARM GCC 14.3 và STM32CubeProgrammer để biên dịch và nạp ảnh nhị phân \code{TTVT\_UART.bin}; LuaLaTeX/XeLaTeX để dàn trang báo cáo và Python (\code{python-pptx}) để dựng bộ slide theo mẫu chuẩn HUST. Toàn bộ số liệu, đồ thị và bảng kết quả đều được trích xuất và kiểm tra chéo từ các tệp CSV thực nghiệm gốc.
+
+\subsection*{B.3. Lời cảm ơn}
+Nhóm xin trân trọng cảm ơn \giangvien\ đã hướng dẫn và góp ý cho nhóm trong suốt quá trình thực hiện bài tập lớn học phần Thông tin vô tuyến.

@@ -1,0 +1,231 @@
+\chapter{QUY TRÌNH THIẾT KẾ HỆ THỐNG}
+\section{Kiến trúc tổng thể và hai pha vận hành}
+Hệ thống được thiết kế theo mô hình kiểm thử vòng kín phần cứng (HIL) gồm hai pha tách biệt rõ ràng:
+\begin{itemize}
+\item \textbf{Pha thiết kế và nạp tĩnh (Offline):} Thực thi một lần khi thay đổi thông số bộ lọc. Script MATLAB \code{Thongtinvotuyen.m} tính 51 hệ số lọc, xuất tệp header C \code{fir\_coefficients.h}; tệp này được biên dịch cùng \code{main\_uart.c} thành ảnh nhị phân \code{TTVT\_UART.bin} và nạp cố định vào bộ nhớ Flash của STM32F411CEU6.
+\item \textbf{Pha kiểm thử vòng kín (Runtime):} Mỗi lần thực thi \code{run\_stm32\_fir\_usb.m}, MATLAB nạp mảng 8.000 mã ADC từ \code{simulation\_results.mat}, đóng gói thành 125 khung nhị phân \code{'FIR1'} gửi tuần tự xuống STM32 qua cổng \code{COM}, chờ STM32 lọc bằng FPU phần cứng rồi nhận lại 125 khung \code{'OUT1'} để đối chiếu sai số RMS.
+\end{itemize}
+
+\begin{khunghinh}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+  box/.style={draw=ink,fill=ink!5,rounded corners=2.5pt,minimum height=1.55cm,text width=3.15cm,align=center,font=\scriptsize},
+  hl/.style={draw=do,fill=do!5,rounded corners=2.5pt,minimum height=1.55cm,text width=3.05cm,align=center,font=\scriptsize},
+  outb/.style={draw=teal,fill=teal!6,rounded corners=2.5pt,minimum height=1.55cm,text width=2.55cm,align=center,font=\scriptsize}]
+\node[box] (m1) at (0,0) {\textbf{Khối 1: MATLAB}\\\code{\tiny Thongtinvotuyen.m}\\Thiết kế FIR 51 taps,\\tạo 8.000 mã ADC};
+\node[box] (m2) at (4.45,0) {\textbf{Khối 2: MATLAB}\\\code{\tiny run\_stm32\_fir\_usb.m}\\Chia 125 gói \code{'FIR1'},\\đối chiếu \code{'OUT1'}};
+\node[box,text width=2.65cm] (cp) at (8.75,0) {\textbf{Khối 3: Cầu nối}\\ESP32 (\code{EN-GND})\\IC \code{CP2102}\\USB $\leftrightarrow$ UART 3,3\,V};
+\node[hl] (stm) at (13.35,0) {\textbf{Khối 4: Phần cứng}\\\code{\tiny STM32F411CEU6}\\HSE $25\to 96$\,MHz\\FPU cứng, FIR 51 taps};
+\node[outb] (res) at (17.35,0) {\textbf{Khối 5: Kết quả}\\CSV 8.000 mẫu,\\Đồ thị chồng sóng,\\RMSE $< 10^{-4}$};
+
+\draw[->,ink,thick] (m1)--(m2) node[midway,above,font=\scriptsize] {\code{.mat}};
+\draw[->,ink,thick] ([yshift=2.8mm]m2.east)--([yshift=2.8mm]cp.west) node[midway,above,font=\scriptsize] {\code{'FIR1'}};
+\draw[<-,teal,thick] ([yshift=-2.8mm]m2.east)--([yshift=-2.8mm]cp.west) node[midway,below,font=\scriptsize] {\code{'OUT1'}};
+\draw[->,ink,thick] ([yshift=2.8mm]cp.east)--([yshift=2.8mm]stm.west) node[midway,above,font=\tiny] {\code{RX0$\to$PA10}};
+\draw[<-,teal,thick] ([yshift=-2.8mm]cp.east)--([yshift=-2.8mm]stm.west) node[midway,below,font=\tiny] {\code{TX0$\leftarrow$PA9}};
+\draw[->,cam,thick,dashed] (m1.north)--++(0,0.62)-|node[pos=0.25,above,font=\scriptsize] {Nạp tĩnh 1 lần: \code{fir\_coefficients.h} $\to$ biên dịch Flash}(stm.north);
+\draw[->,teal,thick] (stm.south)--++(0,-0.48)-|(res.south) node[pos=0.25,below,font=\scriptsize] {Đối chiếu toàn bộ 8.000 mẫu qua \code{run\_stm32\_fir\_usb.m}};
+\end{tikzpicture}}
+\captionof{figure}{Kiến trúc tổng thể 5 khối và hai pha vận hành của hệ thống HIL}\label{fig:arch}
+\end{khunghinh}
+
+Tên tệp \code{run\_stm32\_fir\_usb.m} và \code{stm32\_usb\_results.csv} được giữ lại từ phiên bản giao tiếp USB CDC ban đầu; ở kiến trúc vận hành ổn định hiện tại, STM32 giao tiếp qua ngoại vi vật lý \code{USART1} kết nối cầu USB--UART \code{CP2102}. Bảng~\ref{tab:spec} tổng hợp toàn bộ thông số thiết kế cơ sở.
+
+\begin{bang}{Thông số kỹ thuật cơ sở của tín hiệu, bộ lọc và nền tảng HIL}{tab:spec}
+\begin{tabularx}{\linewidth}{|L{40mm}|L{44mm}|Y|}\hline
+\dam{Nhóm thông số} & \dam{Giá trị thiết kế} & \dam{Ghi chú / Ý nghĩa}\\\hline
+Tần số lấy mẫu $f_s$ & $8.000\Hz$ & Chu kỳ mẫu $T_s = 125\us$, tần số Nyquist $4.000\Hz$.\\\hline
+Thời lượng bản ghi $T$ & $1{,}0\,\mathrm{s}$ ($8.000$ mẫu) & Đủ độ phân giải phổ $\Delta f = 1\Hz$ cho FFT.\\\hline
+Cấu trúc bộ lọc & FIR bậc $50$ ($51$ taps) & Cửa sổ Hamming, \code{"scale"} ($\sum h[k] = 1$).\\\hline
+Tần số cắt danh định $f_c$ & $1.000\Hz$ ($-6\dB$) & Dải thông đánh giá $0\text{--}800\Hz$; dải chắn $1.200\text{--}4.000\Hz$.\\\hline
+Độ trễ nhóm $\tau_g$ & $25$ mẫu ($3{,}125\ms$) & Hằng số do hệ số đối xứng $h[k]=h[50-k]$.\\\hline
+ADC 12-bit mô phỏng & $0\dots 4.095$, $V_{\mathrm{ref}} = 3{,}3\,\mathrm{V}$ & Dịch mức $1{,}65\,\mathrm{V}$; $K_v = 0{,}777941577874\,\mathrm{V/\text{đơn vị}}$.\\\hline
+Vi điều khiển mục tiêu & STM32F411CEU6 & Cortex-M4F, FPU \code{fpv4-sp-d16}, thạch anh HSE $25\to 96\,\mathrm{MHz}$.\\\hline
+Giao tiếp HIL & UART $115.200\,\mathrm{bps}$ & PC$\to$MCU: \code{8N1}; MCU$\to$PC: \code{8N2} (\code{BRR = 833}).\\\hline
+\end{tabularx}
+\end{bang}
+
+\section{Mô hình tín hiệu và thiết kế FIR trên MATLAB}
+Kịch bản chuẩn được tạo lập cố định với bộ sinh số ngẫu nhiên \code{rng(7, "twister")} trong tệp \code{Thongtinvotuyen.m}:
+\begin{align}
+s[n] &= 0{,}65\sin(2\pi \cdot 250\, t_n) + 0{,}30\sin(2\pi \cdot 600\, t_n),\\
+x_{\mathrm{ideal}}[n] &= s[n] + 0{,}40\sin(2\pi \cdot 2000\, t_n + \pi/7) + 0{,}10\,w[n],
+\end{align}
+trong đó $w[n] \sim \mathcal{N}(0, 1)$ là nhiễu trắng Gaussian. Biên độ tín hiệu sau khi cộng nhiễu nằm trong khoảng bất đối xứng $[-1{,}5430;\, +1{,}4580]$. Với điện áp đỉnh cho phép $V_{\mathrm{peak}} = 1{,}20\,\mathrm{V}$ quanh mức $1{,}65\,\mathrm{V}$, hệ số quy đổi tự động là:
+\[
+K_v = \frac{1{,}20}{\max |x_{\mathrm{ideal}}|} = 0{,}777941577874\text{ V/đơn vị},
+\]
+đảm bảo toàn bộ $8.000$ mẫu ánh xạ trọn vẹn vào miền $0{,}45\text{--}2{,}85\,\mathrm{V}$ (không xảy ra bão hòa/cắt biên \emph{clipping}). Sau khi lượng tử hóa thành mảng số nguyên 12-bit \code{adcCode} và khôi phục thành \code{xAdc}, bộ lọc được thiết kế bằng một lệnh duy nhất:
+\begin{lstlisting}[language=MATLABCustom,frame=single]
+b = fir1(filterOrder, fc/(fs/2), "low", hamming(numTaps), "scale");
+\end{lstlisting}
+Kết quả lọc lý tưởng \code{y = filter(b, 1, xAdc)} (dấu phẩy động 64-bit) được lưu vào \code{simulation\_results.mat} làm đáp án chuẩn (\emph{golden reference}), đồng thời mảng hệ số $b$ và các hằng số quy đổi ADC được xuất tự động thành tệp \code{fir\_coefficients.h} phục vụ biên dịch firmware C.
+
+\section{Thiết kế phần cứng và cầu nối UART ESP32 -- STM32}
+\subsection{Vai trò cầu chuyển đổi CP2102 và nguyên lý khóa ngủ ESP32}
+Trong quá trình thực nghiệm trực tiếp với bo Black Pill STM32F411CEU6, giao tiếp qua cổng USB-C tích hợp gặp lỗi tầng USB DFU (\emph{Device Descriptor Request Failed} / \emph{Write failed at 0x08000000}) trên bộ điều khiển USB 3.0 xHCI của máy tính. Để đảm bảo đường truyền ổn định cho cả việc nạp chương trình và truyền dữ liệu kiểm thử HIL, hệ thống sử dụng bo ESP32 DevKit có sẵn chip cầu USB--UART chuyên dụng \textbf{Silicon Labs CP2102} (\code{USB\textbackslash VID\_10C4\&PID\_EA60}) làm mạch chuyển đổi USB $\leftrightarrow$ UART mức logic $3{,}3\,\mathrm{V}$.
+
+Trên bo ESP32 DevKit, chân \code{TX0/RX0} của chip ESP32 nối chung mạch in với IC \code{CP2102}. Nếu để chip ESP32 hoạt động bình thường, nó sẽ phát log khởi động và tranh chấp mức điện áp trên đường dây với STM32. Do đó, giải pháp đấu nối thực hiện \textbf{kéo chân \code{EN} của ESP32 xuống \code{GND}}: chân reset (tích cực mức thấp $0\,\mathrm{V}$) giữ chip ESP32 ở trạng thái tắt hoàn toàn và chuyển các chân GPIO (\code{TX0}, \code{RX0}) sang trở kháng cao (High-Z). Lúc này, bo ESP32 chỉ đóng vai trò một mạch chuyển USB--UART $3{,}3\,\mathrm{V}$ thuần túy qua cổng \code{COMx} (trong thực nghiệm là \code{COM4}).
+
+\subsection{Giải thích nguyên lý đấu nối 5 dây và quy tắc nguồn}
+Một điểm quan trọng dễ gây nhầm lẫn là nhãn \code{TX0} và \code{RX0} trên bo ESP32 được đặt theo góc nhìn của chip ESP32, không phải của IC \code{CP2102}. Bên trong mạch in, lỗ \code{TX0} nối vào chân nhận \code{RXD} của \code{CP2102}, còn lỗ \code{RX0} nối vào chân phát \code{TXD} của \code{CP2102}. Do đó, việc nối thẳng \code{TX0}--\code{PA9} (\code{USART1\_TX}) và \code{RX0}--\code{PA10} (\code{USART1\_RX}) thực chất chính là nối chéo đúng chuẩn \code{TX} $\to$ \code{RX} giữa STM32 và \code{CP2102}.
+
+\begin{khunghinh}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+  dev/.style={draw=ink,fill=ink!4,rounded corners=3pt,thick},
+  pinbox/.style={draw=ink,fill=white,minimum width=1.45cm,minimum height=0.52cm,font=\footnotesize\ttfamily}]
+% PC
+\node[dev,minimum width=2.4cm,minimum height=2.2cm,align=center,font=\small] (pc) at (0,0) {\textbf{PC / MATLAB}\\Cổng \code{COM4}\\$115.200$\,bps};
+
+% ESP32 board
+\draw[dev,fill=teal!5] (3.1,-1.85) rectangle (7.75,1.85);
+\node[font=\small\bfseries,text=teal] at (5.42,1.48) {ESP32 DevKit (Tắt ESP32)};
+\node[draw=teal,fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=1.35cm,align=center,font=\scriptsize] (cp) at (4.35,0.22) {\textbf{IC CP2102}\\USB$\leftrightarrow$UART\\$3{,}3\,\mathrm{V}$};
+\node[pinbox] (rx0) at (6.75,0.72) {RX0};
+\node[pinbox] (tx0) at (6.75,-0.15) {TX0};
+\node[pinbox,draw=cam] (en) at (5.42,-1.25) {EN--GND};
+\draw[->,ink,densely dashed] (cp.east |- rx0.west)--(rx0.west) node[midway,above,font=\tiny,inner sep=1.5pt] {TXD};
+\draw[<-,teal,densely dashed] (cp.east |- tx0.west)--(tx0.west) node[midway,below,font=\tiny,inner sep=1.5pt] {RXD};
+
+% STM32 board
+\draw[dev,fill=ink!5] (10.35,-1.85) rectangle (14.45,1.85);
+\node[font=\small\bfseries,text=ink] at (12.40,1.48) {STM32F411 Black Pill};
+\node[pinbox] (pa10) at (11.30,0.72) {PA10 (RX)};
+\node[pinbox] (pa9) at (11.30,-0.15) {PA9 (TX)};
+\node[draw=ink,fill=white,rounded corners=2pt,minimum width=1.8cm,minimum height=1.35cm,align=center,font=\scriptsize] (core) at (13.40,0.25) {\textbf{Cortex-M4F}\\FPU $96$\,MHz\\FIR 51 taps};
+\node[pinbox,draw=do] (pwr) at (12.40,-1.25) {5V / GND};
+\draw[->,ink] (pa10.east)--(core.west |- pa10.east);
+\draw[<-,teal] (pa9.east)--(core.west |- pa9.east);
+
+% Connections
+\draw[<->,ink,very thick] (pc.east |- cp.west)--(cp.west) node[midway,above,font=\scriptsize] {Micro-USB};
+\draw[->,blue!80!black,thick] (rx0.east)--(pa10.west) node[midway,above,font=\scriptsize] {Dây 5};
+\draw[<-,green!50!black,thick] (tx0.east)--(pa9.west) node[midway,below,font=\scriptsize] {Dây 4};
+\draw[<->,do,thick] (7.75,-1.25)--(10.35,-1.25) node[midway,above,font=\scriptsize] {Dây 2, 3 (5V, GND)};
+\end{tikzpicture}}
+\captionof{figure}{Sơ đồ nguyên lý đường đi tín hiệu qua IC cầu CP2102 giữa máy tính và STM32F411}\label{fig:uart_bridge}
+\end{khunghinh}
+
+\begin{bang}{Bảng đấu nối thực tế 5 dây giữa bo ESP32 (CP2102) và STM32F411CEU6}{tab:wiring}
+\begin{tabularx}{\linewidth}{|C{12mm}|C{24mm}|C{26mm}|C{26mm}|Y|}\hline
+\dam{Dây} & \dam{Màu tham khảo} & \dam{Chân ESP32} & \dam{Chân STM32} & \dam{Chức năng}\\\hline
+1 & Vàng & \code{EN} & \code{GND} (trên ESP32) & Khóa ngủ chip ESP32 (High-Z) để không tranh chấp UART.\\\hline
+2 & Đen & \code{GND} & \code{GND} & Tạo mức điện áp tham chiếu $0\,\mathrm{V}$ chung cho hai bo.\\\hline
+3 & Đỏ & \code{VIN} & \code{5V} & Cấp nguồn $5\,\mathrm{V}$ từ Micro-USB ESP32 sang ổn áp STM32.\\\hline
+4 & Xanh lá & \code{TX0} (\code{CP2102 RXD}) & \code{PA9} (\code{USART1\_TX}) & Chiều truyền STM32 $\to$ PC (gửi khung \code{'OUT1'}).\\\hline
+5 & Xanh dương & \code{RX0} (\code{CP2102 TXD}) & \code{PA10} (\code{USART1\_RX}) & Chiều truyền PC $\to$ STM32 (gửi khung \code{'FIR1'}).\\\hline
+\end{tabularx}
+\end{bang}
+
+\hinhanh{0.84}{so_do_noi_5_day}{Ảnh minh họa đấu nối thực tế 5 dây giữa bo ESP32 DevKit và STM32F411 Black Pill}{fig:wiring_photo}
+
+\textbf{Quy tắc nguồn an toàn:} Nguồn $5\,\mathrm{V}$ nuôi STM32 được lấy duy nhất từ cổng Micro-USB của bo ESP32 qua dây 3 (\code{VIN}--\code{5V}). Tuyệt đối không cắm đồng thời cáp USB-C vào bo STM32 để tránh xung đột nguồn giữa hai nhánh $5\,\mathrm{V}$.
+
+\subsection{Hai chế độ làm việc trên cặp chân PA9/PA10}
+Cặp chân \code{PA9/PA10} được tái sử dụng cho cả thao tác nạp firmware và vận hành kiểm thử HIL thông qua chân chọn chế độ \code{BOOT0}:
+\begin{itemize}
+\item \textbf{Chế độ nạp firmware (\code{BOOT0 = 1} khi nhấn \code{NRST}):} Bootloader ROM có sẵn của STM32 cấu hình \code{USART1} ở \code{115.200 bps, 8E1} (Even Parity) để nhận lệnh từ \code{STM32CubeProgrammer} xóa trang 0--1, ghi \code{TTVT\_UART.bin} vào địa chỉ \code{0x08000000} và xác minh.
+\item \textbf{Chế độ thực thi bộ lọc (\code{BOOT0 = 0}, nhấn \code{NRST}):} Chip chạy mã nguồn từ Flash, tự ép reset ngoại vi \code{USART1} (\code{\_\_HAL\_RCC\_USART1\_FORCE\_RESET}) để xóa bỏ cấu hình \code{8E1} cũ và chuyển sang chế độ \code{115.200 bps, 8N2} phía phát (TX). Sau khi nạp xong, cần đóng hoàn toàn \code{STM32CubeProgrammer} để giải phóng cổng \code{COM}.
+\end{itemize}
+
+\subsection{Bài học xung nhịp: Lỗi lật bit 7 do HSI và giải pháp HSE 25 MHz}
+Ở phiên bản firmware thử nghiệm đầu tiên sử dụng bộ dao động RC nội \textbf{HSI ($16\,\mathrm{MHz}$)}, quá trình truyền 125 gói ở tốc độ $115.200\,\mathrm{bps}$ liên tục gặp lỗi sai byte tại gói thứ 4--18: ký tự \code{'T'} (\code{0x54 = 0101\,0100}) biến thành \code{0xD4 (1101\,0100)}, \code{'U'} (\code{0x55}) thành \code{0xD5}, và \code{'@'} (\code{0x40}) thành \code{0xC0}. Điểm chung là \emph{duy nhất bit thứ 7 (MSB, bit ngay trước bit Stop) bị lật từ \code{0} thành \code{1}}.
+
+Theo phân tích ở mục 2.5, chuỗi \code{Start + bit 0..6} gồm đúng $8$ bit; thời điểm lấy mẫu chuẩn của bit 7 là $8{,}5\,T_{\mathrm{bit}}$ và biên sang bit Stop nằm ở $9{,}0\,T_{\mathrm{bit}}$. Do đó, một sai lệch nhỏ khoảng $+3\%$ mới đưa điểm lấy mẫu tới $8{,}755\,T_{\mathrm{bit}}$ (vẫn trong bit 7); để vượt hẳn sang vùng bit Stop mức \code{1}, tổng sai lệch tốc độ tương đối giữa hai phía (cộng gộp độ trôi HSI theo nhiệt độ/điện áp, dung sai clock của \code{CP2102} và méo sườn xung) phải vượt ngưỡng \textbf{$+5{,}88\%$} ($9{,}0/8{,}5 - 1$).
+
+Để triệt tiêu hoàn toàn nguyên nhân này, firmware chính thức cấu hình PLL từ \textbf{thạch anh ngoài HSE $25\,\mathrm{MHz}$} trên bo Black Pill với tham số \code{PLLM = 25}, \code{PLLN = 192}, \code{PLLP = 2}, tạo xung nhịp hệ thống \code{SYSCLK = 96,000\,MHz} và \code{APB2 = 96,000\,MHz} (có nhánh dự phòng sang HSI nếu thạch anh lỗi). Thanh ghi chia tốc độ baud được đặt trực tiếp bằng:
+\[
+\mathrm{BRR} = \mathrm{round}\!\left(\frac{96.000.000}{115.200}\right) = 833 \implies B_{\text{thực}} = 115.246\,\mathrm{bps}\quad (\text{sai số } +0{,}04\%),
+\]
+kết hợp bật 2 bit dừng phía phát (\code{USART\_CR2\_STOP\_1}) để tạo thêm $8{,}68\us$ biên an toàn cho \code{CP2102} giữa hai byte liên tiếp. Nhờ vậy, hệ thống truyền thông đạt độ tin cậy tuyệt đối $125/125$ gói không có lỗi bit nào.
+
+\section{Firmware \code{main\_uart.c} và giao thức khung nhị phân}
+\subsection{Cấu trúc khung \code{'FIR1'} / \code{'OUT1'} và cơ chế khóa bước}
+Thay vì truyền chuỗi ký tự ASCII dài dòng và đòi hỏi hàm \code{snprintf} cồng kềnh, hệ thống sử dụng giao thức nhị phân gọn nhẹ theo thứ tự byte \textbf{Little-Endian} (byte thấp đứng trước), gồm hai loại khung có kích thước cố định khi \code{count = 64}:
+
+\begin{khunghinh}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+% FIR1 frame
+\node[anchor=east,font=\small\bfseries,text=ink] at (-0.15,1.5) {\code{'FIR1'}};
+\foreach \a/\b/\ten/\sub in {
+  0/2.2/{Magic \code{"FIR1"}}/{4 byte},
+  2.2/4.2/{\code{sequence}}/{2 B (\code{uint16})},
+  4.2/5.9/{\code{count}}/{1 B (\code{uint8})},
+  5.9/12.8/{Payload: $N_s$ mã \code{adcCode} (\code{uint16} LE)}/{$2N_s$ byte (128 B khi $N_s=64$)}}{
+  \draw[draw=ink,fill=ink!5] (\a,1.0) rectangle (\b,2.0);
+  \node[align=center] at ({(\a+\b)/2},1.68) {\ten};
+  \node[font=\scriptsize,text=ink] at ({(\a+\b)/2},1.24) {\sub};}
+\node[anchor=west,font=\scriptsize\bfseries] at (12.95,1.5) {135 B};
+
+% OUT1 frame
+\node[anchor=east,font=\small\bfseries,text=teal] at (-0.15,0.0) {\code{'OUT1'}};
+\foreach \a/\b/\ten/\sub in {
+  0/2.2/{Magic \code{"OUT1"}}/{4 byte},
+  2.2/4.2/{\code{sequence}}/{2 B (\code{uint16})},
+  4.2/5.9/{\code{count}}/{1 B (\code{uint8})},
+  5.9/12.8/{Payload: $N_s$ giá trị $y\times 10^4$ (\code{int32} LE)}/{$4N_s$ byte (256 B khi $N_s=64$)}}{
+  \draw[draw=teal,fill=teal!6] (\a,-0.5) rectangle (\b,0.5);
+  \node[align=center] at ({(\a+\b)/2},0.18) {\ten};
+  \node[font=\scriptsize,text=teal] at ({(\a+\b)/2},-0.26) {\sub};}
+\node[anchor=west,font=\scriptsize\bfseries] at (12.95,0.0) {263 B};
+\end{tikzpicture}}
+\captionof{figure}{Cấu trúc khung nhị phân hỏi--đáp \code{'FIR1'} (PC $\to$ STM32) và \code{'OUT1'} (STM32 $\to$ PC)}\label{fig:frame}
+\end{khunghinh}
+
+Cơ chế hỏi--đáp đồng bộ (gửi 1 gói \code{'FIR1'} rồi dừng chờ nhận đủ gói \code{'OUT1'} mới gửi gói kế tiếp) giúp STM32 không bị tràn bộ đệm UART dù không sử dụng DMA hay điều khiển luồng RTS/CTS. Toàn bộ 8.000 mẫu cần 125 lượt hỏi--đáp, tương ứng tổng lưu lượng 2 chiều $125 \times (135 + 263) = 49.750\text{ byte}$ ($\approx 48{,}6\,\mathrm{KB}$). Ở tốc độ $115.200\,\mathrm{bps}$, thời gian truyền UART thuần khoảng $4{,}5\text{--}4{,}7\,\mathrm{s}$, độ trễ USB--COM khoảng $1{,}3\text{--}1{,}5\,\mathrm{s}$, trong khi tổng thời gian tính FIR trên STM32 (đo DWT thực tế) chỉ khoảng $0{,}078\,\mathrm{s}$ ($\approx 1{,}3\%$ tổng thời gian chạy $\approx 6{,}04\,\mathrm{s}$).
+
+\subsection{Bộ đệm vòng \code{firHistory[51]} và lưu đồ xử lý firmware}
+Trong hàm \code{FIR\_ProcessSample()}, bộ đệm vòng \code{firHistory[51]} cùng chỉ số ghi \code{firWriteIndex} lưu 51 mẫu gần nhất mà không cần dịch chuyển mảng trong bộ nhớ. Giữa các gói $0 \to 1 \to \dots \to 124$, bộ đệm này được giữ nguyên để duy trì tính liên tục của phép tích chập qua biên gói 64 mẫu. Đặc biệt, hễ phát hiện \code{sequence == 0}, firmware tự động xóa sạch \code{firHistory} về $0$ và đặt \code{firWriteIndex = 0} để đảm bảo mỗi lượt chạy lặp lại từ MATLAB đều khớp trạng thái đầu bằng $0$ của hàm \code{filter()} mà không cần nhấn nút \code{NRST}.
+
+\begin{khunghinh}
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,
+  stepb/.style={draw=ink,fill=ink!5,rounded corners=2pt,minimum width=4.6cm,minimum height=0.72cm,align=center,font=\footnotesize},
+  dec/.style={draw=cam,fill=cam!8,rounded corners=2pt,minimum width=3.4cm,minimum height=0.68cm,align=center,font=\footnotesize\bfseries},
+  side/.style={draw=teal,fill=teal!6,rounded corners=2pt,minimum width=3.8cm,minimum height=0.72cm,align=center,font=\footnotesize}]
+\node[stepb] (b1) at (0,0) {Khởi tạo HSE $25\to 96$\,MHz, \code{USART1} (\code{BRR=833}, \code{8N2})};
+\node[stepb] (b2) at (0,-1.1) {Chờ byte mới (\code{RXNE}), dò chữ ký \code{"FIR1"} và đọc \code{count}};
+\node[dec]   (b3) at (0,-2.2) {\code{sequence == 0} ?};
+\node[side]  (b3y) at (5.6,-2.2) {Xóa \code{firHistory[51] = 0},\\đặt \code{firWriteIndex = 0}};
+\node[stepb] (b4) at (0,-3.35) {Lặp $i = 0 \dots \text{count}-1$: đổi ADC $\to x[n]$, tích chập 51 taps};
+\node[stepb] (b5) at (0,-4.45) {Nhân $10.000$, làm tròn $\pm 0{,}5$, xếp 4 byte \code{int32} LE};
+\node[stepb] (b6) at (0,-5.55) {Đảo LED \code{PC13}, gửi khung \code{"OUT1"} qua \code{PA9}, reset parser};
+
+\draw[->,ink,thick] (b1)--(b2);
+\draw[->,ink,thick] (b2)--(b3);
+\draw[->,cam,thick] (b3)--(b3y) node[midway,above,font=\scriptsize] {Có};
+\draw[->,teal,thick] (b3y.south)|-(b4.east);
+\draw[->,ink,thick] (b3)--(b4) node[midway,left,font=\scriptsize] {Không};
+\draw[->,ink,thick] (b4)--(b5);
+\draw[->,ink,thick] (b5)--(b6);
+\draw[->,ink,dashed] (b6.west)--++(-1.0,0)|-(b2.west);
+\end{tikzpicture}
+\captionof{figure}{Lưu đồ xử lý chính của firmware \code{main\_uart.c} trên STM32F411CEU6}\label{fig:fw_flow}
+\end{khunghinh}
+
+Firmware được biên dịch bằng ARM GCC 14.3 với các cờ kích hoạt FPU cứng: \code{-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard}. Do đường dẫn thư mục dự án chứa ký tự tiếng Việt có dấu và khoảng trắng, quá trình biên dịch luôn được thực hiện trong thư mục tạm ASCII kèm cờ liên kết \code{-fno-use-linker-plugin}. Ảnh nhị phân \code{TTVT\_UART.bin} chỉ chiếm $5.548\text{ byte}$ bộ nhớ Flash.
+
+\section{Thiết kế thí nghiệm và chỉ tiêu đánh giá}
+Nhóm triển khai bốn nhóm thí nghiệm khép kín được tóm tắt trong Bảng~\ref{tab:exp_suites}. Toàn bộ số liệu và biểu đồ ở Phần 4 đều được trích xuất trực tiếp từ các tệp CSV do những kịch bản này sinh ra.
+
+\begin{bang}{Bốn nhóm thí nghiệm đánh giá thiết kế và thực thi bộ lọc FIR}{tab:exp_suites}
+\begin{tabularx}{\linewidth}{|L{27mm}|L{62mm}|Y|}\hline
+\dam{Nhóm thí nghiệm} & \dam{Kịch bản / Công cụ} & \dam{Mục tiêu kiểm chứng}\\\hline
+1. Mô phỏng \& HIL nền & \code{Thongtinvotuyen.m}\par\code{run\_stm32\_fir\_usb.m} & Đánh giá đáp ứng tần số, phổ, SNR trên 8.000 mẫu; đối chiếu STM32 vs MATLAB và ước lượng ngược 51 hệ số.\\\hline
+2. So sánh 7 thiết kế & \code{compare\_filters.m} & Đối chiếu 4 cửa sổ (bậc 50), 3 bậc lọc Hamming (20, 50, 100) và IIR Butterworth bậc 6 trên cùng tín hiệu.\\\hline
+3. Monte Carlo & \code{practice\_monte\_carlo.m}\par\code{practice\_monte\_carlo\_hil.m} & Kiểm tra 300 lượt ngẫu nhiên (3 nhóm A, B, C) trên MATLAB và 15 lượt phân vị đại diện trên STM32.\\\hline
+4. Đo thời gian DWT & \code{main\_uart\_dwt.c}\par\code{analyze\_dwt\_results.m} & Đo số chu kỳ CPU trên 125 khối (64 mẫu/khối) tại $96\,\mathrm{MHz}$, so sánh ABI hard-float với soft-float.\\\hline
+\end{tabularx}
+\end{bang}
+
+Các chỉ tiêu định lượng chính được sử dụng xuyên suốt báo cáo gồm (trên miền ổn định sau quá độ, bỏ $51$ mẫu đầu ở thí nghiệm nền và bỏ $101$ mẫu đầu khi so sánh 7 thiết kế):
+\begin{align}
+\mathrm{SNR}_{\mathrm{in}} &= 10\log_{10}\!\frac{\sum s^2[n]}{\sum (x_{\mathrm{adc}}[n] - s[n])^2}, &
+\mathrm{SNR}_{\mathrm{out}} &= 10\log_{10}\!\frac{\sum s_f^2[n]}{\sum n_f^2[n]},\\
+\Delta\mathrm{SNR} &= \mathrm{SNR}_{\mathrm{out}} - \mathrm{SNR}_{\mathrm{in}}, &
+A_{\mathrm{noise}} &= 20\log_{10}\!\frac{\mathrm{RMS}(x_{\mathrm{adc}} - s)}{\mathrm{RMS}(n_f)},\\
+\mathrm{Loss}_{\mathrm{sig}} &= 10\log_{10}\!\frac{\sum s^2[n]}{\sum s_f^2[n]}, &
+\mathrm{RMSE} &= \sqrt{\frac{1}{M_s}\sum_{n=0}^{M_s-1}\big(y_{\mathrm{STM32}}[n] - y_{\mathrm{MATLAB}}[n]\big)^2},
+\end{align}
+trong đó $s_f = \mathrm{filter}(b, 1, s)$ là tín hiệu sạch sau khi qua bộ lọc và $n_f = \mathrm{filter}(b, 1, x_{\mathrm{adc}} - s)$ là thành phần nhiễu còn dư sau lọc. Tiêu chí đạt đối chiếu phần cứng HIL của đề tài là đủ $8.000/8.000$ mẫu, $0$ lỗi header/sequence và $\mathrm{RMSE} < 10^{-4}$. Đối với năng lực thời gian thực ở $f_s = 8.000\Hz$ và $96\,\mathrm{MHz}$, ngân sách xử lý là $125\us/\text{mẫu}$ ($12.000\text{ chu kỳ/mẫu}$, tương đương $768.000\text{ chu kỳ/khối } 64\text{ mẫu}$); tải đỉnh được xác định theo $\mathrm{PeakLoad} = 100\% \times C_{\max} / 768.000$.

@@ -1,0 +1,19 @@
+\chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\section{Kết luận}
+Đề tài đã hoàn thành trọn vẹn quy trình thiết kế, mô phỏng, triển khai phần cứng và kiểm chứng vòng kín (HIL) cho bộ lọc số thông thấp FIR trên vi điều khiển \code{STM32F411CEU6}:
+\begin{itemize}
+\item Thiết kế thành công bộ lọc thông thấp FIR pha tuyến tính bậc $50$ ($51$ hệ số, cửa sổ Hamming, $f_s = 8.000\Hz$, $f_c = 1.000\Hz$), cho gợn dải thông $0{,}314\dB$, suy hao dải chắn tối thiểu $29{,}76\dB$ (từ $1.200\Hz$), suy hao tone nhiễu $2.000\Hz$ đạt $60{,}95\dB$ và cải thiện SNR từ $4{,}54\dB$ lên $20{,}54\dB$ ($+16{,}01\dB$).
+\item Biện luận khoa học sự lựa chọn \code{Hamming50} qua phép so sánh định lượng 7 thiết kế (4 cửa sổ, 3 bậc lọc và IIR Butterworth bậc 6), chỉ rõ ưu thế pha tuyến tính với độ trễ nhóm hằng số $25$ mẫu ($3{,}125\ms$).
+\item Triển khai ổn định phần cứng bằng cầu chuyển đổi USB--UART (\code{CP2102} trên bo ESP32 đặt \code{EN-GND}), khắc phục triệt để lỗi lật bit 7 của dao động RC nội HSI bằng thạch anh ngoài HSE $25\to 96\,\mathrm{MHz}$ (\code{BRR = 833}, \code{8N2} TX). Kết quả kiểm chứng trên $8.000$ mẫu ($125$ gói) đạt $0$ lỗi truyền thông, $\mathrm{RMSE} = 2{,}880\times 10^{-5}$ (khớp sàn làm tròn lý thuyết $2{,}887\times 10^{-5}$), sai số cực đại $5{,}009\times 10^{-5}$ và ước lượng ngược 51 hệ số sai lệch tối đa $1{,}05\times 10^{-5}$.
+\item Khẳng định tính ổn định của bộ lọc qua $300$ lượt mô phỏng Monte Carlo ($15/15$ lượt HIL đại diện đạt $\mathrm{RMSE} < 10^{-4}$), đồng thời chỉ ra giới hạn suy hao khi tín hiệu sát $f_c$ (nhóm B) và khi nhiễu nằm trong dải thông (nhóm C).
+\item Đo thời gian thực bằng thanh ghi phần cứng \code{DWT->CYCCNT} tại $96\,\mathrm{MHz}$: bản biên dịch hard-float FPU đạt $9{,}74\us/\text{mẫu}$ (tải đỉnh $7{,}79\%$ ngân sách $125\us$), nhanh hơn \textbf{$6{,}12$ lần} so với bản soft-float ($59{,}55\us/\text{mẫu}$, tải đỉnh $48{,}12\%$).
+\end{itemize}
+
+\section{Hướng phát triển}
+Từ những kết quả và hạn chế đã xác định, đề tài có thể mở rộng theo bốn hướng trọng tâm:
+\begin{enumerate}
+\item \textbf{Thu mẫu tương tự thời gian thực:} Cấu hình bộ định thời \code{TIM3} kích hoạt định kỳ ngoại vi \code{ADC1} ở đúng $8.000\Hz$ kết hợp \code{DMA} vòng tròn (\emph{ping-pong buffer}) để đọc trực tiếp tín hiệu tương tự từ chân vật lý (ví dụ \code{PA0} qua mạch phân áp dịch mức $1{,}65\,\mathrm{V}$) và xuất kết quả ra DAC ngoài hoặc PWM.
+\item \textbf{Tối ưu hiệu năng DSP:} Thay vòng lặp \code{\% 51} bằng phép cuộn con trỏ hoặc tích hợp hàm \code{arm\_fir\_f32()} của thư viện CMSIS-DSP nhằm khai thác các lệnh SIMD của nhân Cortex-M4F, phục vụ tốt các bộ lọc bậc cao ($N \ge 200$).
+\item \textbf{Nâng cấp độ bền vững giao thức UART:} Bổ sung mã kiểm tra \code{CRC-16}, cơ chế \emph{inter-byte timeout} để tự phục hồi khi mất byte, xử lý xóa cờ lỗi \code{ORE/FE/NE/PE} kèm reset parser và chuyển truyền/nhận sang \code{DMA} hoặc \emph{interrupt}.
+\item \textbf{Mở rộng bài toán thông tin vô tuyến:} Áp dụng bộ lọc thích nghi (LMS/NLMS) để triệt nhiễu chồng lấn trong dải thông (khắc phục giới hạn nhóm C), hoặc xây dựng mô hình kênh đa đường/BPSK hoàn chỉnh kèm bộ lọc phối hợp (\emph{matched filter}) trên băng tần phức.
+\end{enumerate}

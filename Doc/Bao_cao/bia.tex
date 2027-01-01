@@ -1,0 +1,32 @@
+% Khung đôi cách mép trái 20 mm, ba mép còn lại 15 mm.
+\begin{titlepage}
+\thispagestyle{empty}
+\noindent\begin{tikzpicture}[remember picture,overlay]
+\draw[line width=2pt] ([xshift=20mm,yshift=-15mm]current page.north west)
+ rectangle ([xshift=-15mm,yshift=15mm]current page.south east);
+\draw[line width=1pt] ([xshift=21.5mm,yshift=-16.5mm]current page.north west)
+ rectangle ([xshift=-16.5mm,yshift=16.5mm]current page.south east);
+\begin{scope}[shift={([xshift=112.5mm]current page.north west)},x=1mm,y=-1mm,
+ every node/.style={inner sep=0pt,align=center}]
+\node[font=\fontsize{14}{16}\selectfont\bfseries] at (0,31) {ĐẠI HỌC BÁCH KHOA HÀ NỘI};
+\node[font=\fontsize{14}{16}\selectfont\bfseries] at (0,40) {TRƯỜNG ĐIỆN - ĐIỆN TỬ};
+\node at (0,85.2) {\includegraphics[height=72mm]{hinh/hust.png}};
+\node[font=\fontsize{24}{28}\selectfont\bfseries] at (0,132) {BÁO CÁO BÀI TẬP LỚN};
+\node[font=\fontsize{22}{26}\selectfont\bfseries] at (0,144) {\hocphan};
+\node[font=\fontsize{19}{23}\selectfont\bfseries,text width=142mm] at (0,160) {ĐỀ TÀI: THIẾT KẾ BỘ LỌC SỐ THÔNG THẤP FIR TRÊN STM32};
+\node[font=\fontsize{13.5}{17}\selectfont\bfseries,text width=140mm] at (0,174) {Mô phỏng MATLAB, thực thi trên STM32F411CEU6 và kiểm chứng HIL};
+\node[anchor=west,font=\fontsize{15}{18}\selectfont\bfseries] at (-69,190) {Trình bày bởi nhóm sinh viên \quad (Mã lớp: \malop)};
+\node at (0,214) {%
+\renewcommand{\arraystretch}{1.28}%
+\begin{tabular}{|C{66mm}|C{48mm}|}\hline
+\textbf{Thành viên} & \textbf{MSSV}\\\hline
+\tva & \msa\\\hline
+\tvb & \msb\\\hline
+\tvc & \msc\\\hline
+\tvd & \msd\\\hline
+\end{tabular}};
+\node[font=\fontsize{16}{19}\selectfont\bfseries] at (0,250) {GVHD: \giangvien};
+\node[font=\fontsize{13}{16}\selectfont] at (0,262) {Hà Nội, học kỳ \hocky};
+\end{scope}
+\end{tikzpicture}\par
+\end{titlepage}
